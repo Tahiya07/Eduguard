@@ -1,14 +1,19 @@
 from __future__ import annotations
 import os
+import tempfile
 import threading
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from .auth import create_token, current_session, require_teacher
+from .auth import (authenticate, change_access_code, create_token, current_session,
+                   recover_access_code, require_teacher, setup_credentials, setup_status)
 from .config import settings
-from .schemas import BloomRequest, ChatRequest, IndexTextRequest, LoginRequest, ModerationReviewRequest, TargetRewriteRequest, TextRequest
+from .schemas import (BloomRequest, ChangeAccessCodeRequest, ChatRequest, FirstRunSetupRequest,
+                      IndexTextRequest, LoginRequest, ModerationReviewRequest,
+                      RecoverAccessCodeRequest, TargetRewriteRequest, TextRequest)
 from .service import service
 from operation_control import OperationCancelled, cancel_operation, check_cancelled, get_progress, operation_context
 
@@ -77,24 +82,62 @@ def load_bloom(session: dict = Depends(require_teacher)):
     return run(service.load_bloom)
 @app.post("/auth/session")
 def login(body: LoginRequest):
-    expected = settings.teacher_access_code if body.role == "teacher" else settings.student_access_code
-    if body.access_code != expected: raise HTTPException(401, "Invalid access code.")
+    authenticate(body.role, body.access_code)
     return {"access_token": create_token(body.role), "role": body.role}
+
+@app.get("/auth/setup/status")
+def auth_setup_status():
+    return setup_status()
+
+@app.post("/auth/setup")
+def auth_setup(body: FirstRunSetupRequest):
+    result = setup_credentials(body.student_code, body.teacher_code)
+    return {"configured": True, **result}
+
+@app.post("/auth/change-code")
+def auth_change_code(body: ChangeAccessCodeRequest, session: dict = Depends(current_session)):
+    change_access_code(session["role"], body.new_code)
+    return {"access_token": create_token(session["role"], sid=session["sid"]), "role": session["role"]}
+
+@app.post("/auth/recover-code")
+def auth_recover_code(body: RecoverAccessCodeRequest):
+    return recover_access_code(body.role, body.recovery_key, body.new_code)
 @app.post("/documents/index")
 def index_text(body: IndexTextRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.index_text(session["sid"], session["role"], body.text, body.name, body.scope, body.content_type))
 @app.post("/documents/clear")
 def clear_documents(scope: str = "public", session: dict = Depends(current_session)):
     return service.clear_documents(session["sid"], session["role"], scope)
+@app.get("/documents")
+def list_documents(scope: str = "public", session: dict = Depends(current_session)):
+    return service.list_documents(session["sid"], session["role"], scope)
 @app.post("/documents/upload")
 async def upload(file: UploadFile = File(...), scope: str = Form("public"), content_type: str = Form("study_material"), session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")):
-    payload = await file.read()
-    # PDF parsing, OCR, embedding, and FAISS indexing are CPU-bound; keep them
-    # off the ASGI event loop so health/status and other requests remain responsive.
-    return await run_in_threadpool(
-        lambda: run_operation(operation_id, lambda: service.ingest_file(
-            session["sid"], session["role"], payload, file.filename or "upload", scope, content_type
-        ))
-    )
+    filename = Path((file.filename or "upload").replace("\\", "/")).name or "upload"
+    max_bytes = settings.max_upload_mb * 1024 * 1024
+    temp_path: Path | None = None
+    total = 0
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=Path(filename).suffix.lower()) as target:
+            temp_path = Path(target.name)
+            while True:
+                block = await file.read(min(1024 * 1024, max_bytes - total + 1))
+                if not block:
+                    break
+                total += len(block)
+                if total > max_bytes:
+                    raise HTTPException(413, f"File exceeds the {settings.max_upload_mb} MB upload limit.")
+                target.write(block)
+        # PDF parsing, OCR, embedding, and FAISS indexing are CPU-bound; keep them
+        # off the ASGI event loop so health/status and other requests remain responsive.
+        return await run_in_threadpool(
+            lambda: run_operation(operation_id, lambda: service.ingest_file_path(
+                session["sid"], session["role"], temp_path, filename, scope, content_type
+            ))
+        )
+    finally:
+        await file.close()
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 # Bloom inference is a teacher-side capability. Keep the legacy route but
 # protect it identically to the explicit teacher endpoint.
 @app.post("/bloom/classify")
@@ -116,6 +159,15 @@ def review_exam(body: ModerationReviewRequest, session: dict = Depends(require_t
     )
 @app.get("/teacher/federated/labels")
 def federated_labels(session: dict = Depends(require_teacher)): return service.federated_label_status()
+
+@app.get("/teacher/federated/training")
+def local_bloom_training_status(session: dict = Depends(require_teacher)):
+    return service.local_bloom_training_status()
+
+@app.post("/teacher/federated/training/start")
+def start_local_bloom_training(session: dict = Depends(require_teacher)):
+    return service.start_local_bloom_training()
+
 @app.post("/qa")
 def qa(body: TextRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.answer(session["sid"], session["role"], body.question, body.scope, body.top_k))
 @app.post("/chat")

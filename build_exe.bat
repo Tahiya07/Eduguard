@@ -160,9 +160,11 @@ if defined TESS_SRC (
 
 rem ---- Step 8: .env and verification ---------------------------------------------------------
 echo.
-echo [8/8] Writing .env and verifying the package...
+echo [8/8] Writing .env, clearing local state, and verifying the package...
 rem Never ship uploaded material: sessions created while testing the package hold users' notes.
 if exist "dist\EduGuard\data\web_sessions" rmdir /s /q "dist\EduGuard\data\web_sessions"
+rem Each downloaded copy must create its own local access codes and recovery key on first run.
+if exist "dist\EduGuard\data\access_control.json" del /f /q "dist\EduGuard\data\access_control.json"
 (
     echo # Defaults for the packaged app. EduGuard.exe sets the same values when it starts the backend.
     echo OFFLINE_MODE=true

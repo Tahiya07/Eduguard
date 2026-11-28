@@ -30,7 +30,8 @@ class Section:
 
 
 def _ordered(chunks: Sequence[Any]) -> list[Any]:
-    return sorted(chunks, key=lambda c: (str(getattr(c, "source", "")), int(getattr(c, "page", 0) or 0),
+    return sorted(chunks, key=lambda c: (str(getattr(c, "source", "")), str(getattr(c, "document_id", "") or ""),
+                                         int(getattr(c, "page", 0) or 0),
                                          int(getattr(c, "chunk_id", 0) or 0)))
 
 
@@ -47,12 +48,15 @@ def sections_from_chunks(chunks: Sequence[Any]) -> list[Section]:
     """Consecutive chunks under the same heading become one section, overlap removed."""
     sections: list[Section] = []
     last_text = ""
+    last_document: tuple[str, str] | None = None
     for c in _ordered(chunks):
         text = str(getattr(c, "text", "") or "").strip()
         if not text:
             continue
-        text = _strip_overlap(last_text, text) if last_text else text
+        document = (str(getattr(c, "source", "")), str(getattr(c, "document_id", "") or ""))
+        text = _strip_overlap(last_text, text) if last_text and document == last_document else text
         last_text = str(getattr(c, "text", "") or "")
+        last_document = document
         heading = (getattr(c, "topic", None) or None)
         if sections and sections[-1].heading == heading:
             sections[-1].text += "\n" + text

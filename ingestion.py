@@ -109,6 +109,7 @@ class DocumentChunk:
     topic: Optional[str] = None
     difficulty: Optional[str] = None
     safe_summary: Optional[str] = None
+    document_id: Optional[str] = None
 
 
 @dataclass

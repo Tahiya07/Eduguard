@@ -1,5 +1,5 @@
 ﻿from __future__ import annotations
-import os, re, threading, time
+import json, os, re, threading, time, uuid
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -81,6 +81,10 @@ class FrameworkService:
         self._bloom: QwenBloomPredictor | None = None
         self._generator: RAGGenerator | None = None
         self._label_store: LocalLabelStore | None = None
+        self._local_bloom_training: dict[str, Any] = {
+            "state": "idle", "started_at": None, "finished_at": None,
+            "step": 0, "total": 0, "message": None, "result": None, "error": None,
+        }
         self._rewrite_llm: Any = None  # None = not loaded yet, False = unavailable
         self._rewrite_lock = threading.RLock()
         self._lock = threading.RLock()
@@ -112,8 +116,32 @@ class FrameworkService:
                 # until indexing or retrieval is requested. The encoder is shared lazily.
                 public = PrivacyRetriever(lambda_privacy=0.1, encoder_profile=settings.retrieval_encoder)
                 protected = PrivacyRetriever(lambda_privacy=0.5, encoder_profile=settings.retrieval_encoder)
-                self._workspaces[sid] = {"public": public, "protected": protected, "chunks": {"public": [], "protected": []}, "moderation_reviews": []}
+                chunks = {"public": [], "protected": []}
+                for scope, retriever in (("public", public), ("protected", protected)):
+                    store = settings.data_dir / sid / scope
+                    if (store / "index.faiss").is_file() and (store / "metadata.json").is_file():
+                        try:
+                            retriever.load_vector_store(store)
+                            chunks[scope] = list(retriever._docs)
+                            logger.info("Restored %d %s material passages for local workspace", len(chunks[scope]), scope)
+                        except Exception as exc:
+                            logger.exception("Could not restore saved %s material", scope)
+                            raise RuntimeError(
+                                f"Saved {scope} material could not be restored. The local index may be damaged; "
+                                "keep the files and use the material controls to rebuild it."
+                            ) from exc
+                self._workspaces[sid] = {"public": public, "protected": protected, "chunks": chunks, "moderation_reviews": []}
             return self._workspaces[sid]
+
+    def list_documents(self, sid: str, role: str, scope: str) -> dict[str, Any]:
+        self._authorize_scope(role, scope)
+        chunks = self.workspace(sid)["chunks"][scope]
+        documents: dict[str, str] = {}
+        for chunk in chunks:
+            key = str(getattr(chunk, "document_id", None) or getattr(chunk, "source", "material"))
+            name = str(getattr(chunk, "source", "material") or "material")
+            documents.setdefault(key, name)
+        return {"documents": [{"id": key, "name": name} for key, name in documents.items()]}
 
     def clear_documents(self, sid: str, role: str, scope: str) -> dict[str, Any]:
         """Remove this session's uploaded material for one scope; chat falls back to general answers."""
@@ -136,6 +164,15 @@ class FrameworkService:
 
     def _bloom_path(self) -> Path:
         root = APP_ROOT
+        active_record = settings.fl_label_store.parent / "active_bloom_model.json"
+        if active_record.is_file():
+            try:
+                active = json.loads(active_record.read_text(encoding="utf-8"))
+                path = Path(active.get("model_dir", ""))
+                if path.is_dir():
+                    return path.resolve()
+            except (OSError, json.JSONDecodeError, TypeError):
+                logger.warning("Ignoring invalid local Bloom model pointer: %s", active_record)
         if settings.bloom_model_dir:
             path = Path(settings.bloom_model_dir)
             return path if path.is_absolute() else (root / path).resolve()
@@ -158,6 +195,8 @@ class FrameworkService:
         _ensure_ml_imports()
         from predict_bloom import QwenBloomPredictor
         with self._lock:
+            if self._local_bloom_training.get("state") == "running":
+                raise RuntimeError("The Bloom classifier is training on this PC. Wait for the training job to finish, then retry.")
             if self._bloom is None:
                 report_progress("Loading the Bloom classifier (first use only, a few seconds)...")
                 ok, path = self.bloom_ready()
@@ -206,8 +245,11 @@ class FrameworkService:
 
     @staticmethod
     def _add_chunks(ws: dict[str, Any], scope: str, source: str, chunks: list[Any]) -> None:
-        """Add a document's chunks; re-adding the same document replaces it instead of duplicating it."""
-        ws["chunks"][scope] = [c for c in ws["chunks"][scope] if getattr(c, "source", None) != source] + list(chunks)
+        """Replace one logical document while allowing separate uploads with equal filenames."""
+        ws["chunks"][scope] = [
+            c for c in ws["chunks"][scope]
+            if (getattr(c, "document_id", None) or getattr(c, "source", None)) != source
+        ] + list(chunks)
 
     def index_text(self, sid: str, role: str, text: str, name: str, scope: str, content_type: str) -> dict[str, Any]:
         self._authorize_scope(role, scope)
@@ -225,12 +267,15 @@ class FrameworkService:
         chunks = self._ingestor().chunk_text(text, source=name, access_level=scope, content_type=content_type)
         check_cancelled()
         if not chunks: raise ValueError("No usable text could be extracted.")
+        for chunk in chunks:
+            chunk.document_id = name
         self._add_chunks(ws, scope, name, chunks)
         retriever = ws[scope]; retriever.build_index(ws["chunks"][scope])
         store = settings.data_dir / sid / scope; retriever.save_vector_store(store)
         return {"indexed_chunks": len(chunks), "scope": scope, "document": name}
 
     def ingest_file(self, sid: str, role: str, payload: bytes, filename: str, scope: str, content_type: str) -> dict[str, Any]:
+        """Compatibility wrapper for byte-based callers; the HTTP route streams to disk."""
         self._authorize_scope(role, scope)
         suffix = Path(filename).suffix.lower()
         allowed = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".txt", ".md"}
@@ -240,16 +285,30 @@ class FrameworkService:
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as handle:
             handle.write(payload); path = Path(handle.name)
         try:
-            check_cancelled()
-            report_progress(f"Reading {Path(filename).name}...")
-            chunks = self._ingestor().process(path, access_level=scope, content_type=content_type)
-            check_cancelled()
-            for chunk in chunks: chunk.source = Path(filename).name
-            if not chunks: raise ValueError("No usable text could be extracted.")
-            report_progress(f"Building the search index for {len(chunks)} passages...")
-            ws = self.workspace(sid); self._add_chunks(ws, scope, Path(filename).name, chunks); ws[scope].build_index(ws["chunks"][scope]); ws[scope].save_vector_store(settings.data_dir / sid / scope)
-            return {"indexed_chunks": len(chunks), "scope": scope, "document": Path(filename).name}
+            return self.ingest_file_path(sid, role, path, filename, scope, content_type)
         finally: path.unlink(missing_ok=True)
+
+    def ingest_file_path(self, sid: str, role: str, path: Path, filename: str, scope: str, content_type: str) -> dict[str, Any]:
+        self._authorize_scope(role, scope)
+        filename = Path(filename.replace("\\", "/")).name or "upload"
+        suffix = Path(filename).suffix.lower()
+        allowed = {".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".txt", ".md"}
+        if suffix not in allowed: raise ValueError("Unsupported document type.")
+        check_cancelled()
+        report_progress(f"Reading {filename}...")
+        chunks = self._ingestor().process(path, access_level=scope, content_type=content_type)
+        check_cancelled()
+        if not chunks: raise ValueError("No usable text could be extracted.")
+        document_id = uuid.uuid4().hex
+        for chunk in chunks:
+            chunk.source = filename
+            chunk.document_id = document_id
+        report_progress(f"Building the search index for {len(chunks)} passages...")
+        ws = self.workspace(sid)
+        self._add_chunks(ws, scope, document_id, chunks)
+        ws[scope].build_index(ws["chunks"][scope])
+        ws[scope].save_vector_store(settings.data_dir / sid / scope)
+        return {"indexed_chunks": len(chunks), "scope": scope, "document": filename, "document_id": document_id}
 
     def _generator_instance(self, retriever: PrivacyRetriever):
         _ensure_ml_imports()
@@ -388,37 +447,64 @@ class FrameworkService:
         ("Limitation", "What is a limitation or challenge of {}?"),
     )
 
-    def _compare(self, sid: str, role: str, scope: str, top_k: int, pair: tuple[str, str], fmt: str) -> dict[str, Any]:
-        """Answer "difference between A and B" by asking short questions about each side.
-
-        The model answers single, focused questions well but writes ~2 sentences for a whole
-        comparison, and a search for the full question finds mostly one side. Each cell is a normal
-        notes answer (its own search, relevance gate and grounding checks); cells the notes do not
-        cover say so instead of being filled from general knowledge.
-        """
+    def _compare(self, sid: str, role: str, scope: str, top_k: int, pair: tuple[str, str], fmt: str,
+                 original_question: str) -> dict[str, Any]:
+        """Build a detailed comparison by answering grounded questions about both items."""
         from qa_intent import first_sentences, layout_comparison
 
         a, b = pair
-        total = 2 * len(self.COMPARISON_ASPECTS)
+        from rag_utils import notes_contain_terms, question_key_terms
+
+        corpus_text = " ".join(
+            getattr(chunk, "text", "") for chunk in self.workspace(sid)["chunks"][scope]
+        )
+        terms = question_key_terms(original_question)
+        if terms and not notes_contain_terms(original_question, corpus_text):
+            return {
+                "answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
+                "metadata": {"not_in_notes": True, "mode": "comparison", "missing_topic_terms": True},
+            }
+        # Retrieve and generate once per topic, covering every requested comparison
+        # aspect in a compact structured answer. This preserves side-specific evidence
+        # while avoiding ten serial CPU generations (one for each individual cell).
+        total = 2
         cells: dict[tuple[str, str], str] = {}
-        k = 0
-        for label, template in self.COMPARISON_ASPECTS:
-            for entity in (a, b):
-                k += 1
-                check_cancelled()
-                report_progress(f"Comparing {a} and {b}: {label.lower()} of {entity} ({k} of {total})...", k, total)
-                r = self.answer(sid, role, template.format(entity), scope, top_k, _internal=True)
-                text = str(r.get("answer") or "").strip()
-                if r.get("refused") or text == NOTES_NOT_COVERED or (r.get("metadata") or {}).get("not_in_notes"):
-                    text = ""
-                cells[(label, entity)] = first_sentences(text, 2)
+        import re
+
+        label_pattern = re.compile(
+            r"(?im)(?:^|\n)\s*(?:[-*#]\s*)?(What it is|How it works|Security|Main advantage|Limitation)\s*[:-]\s*"
+        )
+        for k, entity in enumerate((a, b), start=1):
+            check_cancelled()
+            report_progress(f"Comparing {a} and {b}: evidence for {entity} ({k} of {total})...", k, total)
+            prompt = (
+                f"Using only the uploaded notes, describe {entity}. Give exactly five concise, factual lines, "
+                "with these labels verbatim and in this order: What it is; How it works; Security; "
+                "Main advantage; Limitation. If the notes do not support an aspect, write 'Not covered in the notes'. "
+                "Do not add outside knowledge or infer missing details."
+            )
+            result = self.answer(sid, role, prompt, scope, top_k, _internal=True)
+            text = str(result.get("answer") or "").strip()
+            if result.get("refused") or text == NOTES_NOT_COVERED or (result.get("metadata") or {}).get("not_in_notes"):
+                text = ""
+            matches = list(label_pattern.finditer(text))
+            parsed: dict[str, str] = {}
+            for index, match in enumerate(matches):
+                end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+                parsed[match.group(1).casefold()] = first_sentences(text[match.end():end].strip(" -*#\t:;"), 2)
+            if not parsed and text:
+                # Keep a grounded fallback visible, while avoiding invented aspect claims.
+                parsed["what it is"] = first_sentences(text, 2)
+            for label, _ in self.COMPARISON_ASPECTS:
+                cells[(label, entity)] = parsed.get(label.casefold(), "Not covered in the notes")
         rows = [(label, cells[(label, a)], cells[(label, b)]) for label, _ in self.COMPARISON_ASPECTS
                 if cells[(label, a)] or cells[(label, b)]]
         if not rows:
             return {"answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
                     "metadata": {"not_in_notes": True, "mode": "comparison"}}
         return {"answer": layout_comparison(a, b, rows, fmt), "refused": False, "privacy_status": "safe", "sources": [],
-                "metadata": {"mode": "comparison", "entities": [a, b], "answer_format": fmt, "aspects": len(rows)}}
+                "metadata": {"mode": "comparison", "entities": [a, b], "answer_format": fmt,
+                             "aspects": len(rows), "generation_calls": total}}
 
     def _summarize_pasted(self, retriever: PrivacyRetriever, message: str, recent: list[dict[str, str]]) -> dict[str, Any]:
         """Summarize text the user pasted, in the format they asked for ("5 bullet points", "3 sentences")."""
@@ -502,11 +588,9 @@ class FrameworkService:
         # Summarization is task-driven, not Bloom-conditioned. Do not load or
         # invoke the teacher classifier for a summary, and do not let a Bloom
         # response policy turn a summary into an evaluation or reasoning answer.
-        bloom = (
-            {"effective_level": "Understand"}
-            if summary or role == "student"
-            else self.classify(question)
-        )
+        # Bloom classification is a separate teacher tool. QA and summaries use a stable
+        # answer policy, so loading or invoking the classifier here only adds latency.
+        bloom = {"effective_level": "Understand"}
         instruction = policy_instruction(role, scope)
         if not summary:
             instruction += "\n" + compose_instruction(
@@ -599,7 +683,7 @@ class FrameworkService:
                 if pair:
                     # "Differentiate side chains and sharding": a few short questions about each side,
                     # each answered from the notes, laid out as a table (default) or points.
-                    return self._compare(sid, role, scope, top_k, pair, answer_fmt or "table")
+                    return self._compare(sid, role, scope, top_k, pair, answer_fmt or "table", question)
             n_all = max(8, top_k, min(len(ws["chunks"][scope]), 400))
             from qa_intent import resolve_reference
 
@@ -644,6 +728,19 @@ class FrameworkService:
                     chunks, best = chunks2, best2
                     task = f"{question} (follow-up to: {previous})"
             notes_text = " ".join(getattr(c, "text", "") for c in ws["chunks"][scope])
+            # Semantic similarity alone is not proof that uploaded notes contain the requested
+            # subject. Require every content term in a specific question to occur in the notes
+            # (singular/plural tolerant) before generation; otherwise the model can fill gaps from
+            # its pretrained knowledge and invent an answer that sounds plausible.
+            from rag_utils import question_key_terms
+
+            required_terms = question_key_terms(question)
+            if required_terms and not _internal and not notes_contain_terms(question, notes_text):
+                logger.info("Notes do not contain all key terms for question: %s", question[:200])
+                return {
+                    "answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
+                    "metadata": {"context_chunks": 0, "not_in_notes": True, "missing_topic_terms": True},
+                }
             if best < summary_min_cosine and best >= settings.notes_min_relevance_with_terms and notes_contain_terms(question, notes_text):
                 # Broad questions ("mention all types of threats") match every section only moderately,
                 # but every key term is in the notes, so they do cover it.
@@ -692,13 +789,15 @@ class FrameworkService:
                                       n=6 if answer_fmt in ("points", "table") else 4)
 
         generator = self._generator_instance(retriever)
-        report_progress("Writing the summary of your document..." if summary
-                        else f"Reading the {len(chunks)} most relevant passage(s) and writing the answer...")
+        if not _internal:
+            report_progress("Writing the summary of your document..." if summary
+                            else f"Reading the {len(chunks)} most relevant passage(s) and writing the answer...")
         result = generator.generate_from_chunks(
             task,
             chunks,
             bloom_level=bloom["effective_level"].lower(),
-            max_tokens=settings.generator_summary_tokens if summary else settings.generator_answer_tokens,
+            max_tokens=(settings.generator_summary_tokens if summary else
+                        settings.generator_answer_tokens * (2 if _internal else 1)),
             safety_instruction=instruction,
             summary_mode=summary,
             min_cosine=summary_min_cosine,
@@ -742,16 +841,19 @@ class FrameworkService:
         if not summary and answer_text.strip() == "I don't know based on the provided context.":
             answer_text, response_sources = NOTES_NOT_COVERED, []
             metadata["not_in_notes"] = True
-        elif not summary and answer_fmt in ("points", "table"):
+        elif not summary and answer_fmt == "points":
             from qa_intent import as_points
 
             # "Explain sharding in points": the answer's own sentences, then the notes' most relevant
             # sentences that add something new (the model alone writes about two sentences).
             answer_text = as_points(answer_text, focus or [])
             metadata["answer_format"] = "points"
+        elif not summary and answer_fmt == "table":
+            from qa_intent import as_table
+
+            answer_text = as_table(answer_text, focus or [])
+            metadata["answer_format"] = "table"
         response = {"answer": answer_text, "refused": False, "privacy_status": "safe", "sources": response_sources, "metadata": metadata}
-        if role == "teacher" and not summary:
-            response["bloom"] = bloom
         return response
 
     def moderate_exam_question(self, sid: str, question: str) -> dict[str, Any]:
@@ -1094,7 +1196,9 @@ class FrameworkService:
             )
             item["saved_for_federated_training"] = True
             item["teacher_corrected"] = row["teacher_corrected"]
-            item["local_label_count"] = self.label_store().stats()["n_labels"]
+            label_stats = self.label_store().stats()
+            item["local_label_count"] = label_stats["n_labels"]
+            item["training_offer"] = self._training_offer(label_stats)
         else:
             item["saved_for_federated_training"] = False
         return item
@@ -1106,7 +1210,101 @@ class FrameworkService:
             return self._label_store
 
     def federated_label_status(self) -> dict[str, Any]:
-        return {"collecting": settings.fl_collect_labels, **self.label_store().stats()}
+        return {"collecting": settings.fl_collect_labels, "training_threshold": settings.fl_auto_train_threshold,
+                "training": self.local_bloom_training_status(), **self.label_store().stats()}
+
+    def _training_offer(self, stats: dict[str, Any]) -> dict[str, Any] | None:
+        """Offer local training once per 30-new-label milestone; persist dismissed offers."""
+        threshold = max(30, int(settings.fl_auto_train_threshold))
+        count = int(stats["n_labels"])
+        milestone = (count // threshold) * threshold
+        if milestone < threshold:
+            return None
+        with self._lock:
+            state_path = settings.fl_label_store.with_name("auto_training_state.json")
+            try:
+                state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {}
+            except (OSError, json.JSONDecodeError):
+                state = {}
+            last_offered = int(state.get("last_offered_milestone", 0) or 0)
+            if milestone <= last_offered or self._local_bloom_training["state"] == "running":
+                return None
+            state["last_offered_milestone"] = milestone
+            state_path.parent.mkdir(parents=True, exist_ok=True)
+            state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        return {"milestone": milestone, "label_count": count, "threshold": threshold,
+                "levels_present": [level for level, n in stats["per_level"].items() if n],
+                "estimated_seconds": max(600, count * 20)}
+
+    def local_bloom_training_status(self) -> dict[str, Any]:
+        with self._lock:
+            state = dict(self._local_bloom_training)
+        started = state.get("started_at")
+        elapsed = max(0, int(time.time() - started)) if started else 0
+        eta = max(0, int(state.get("estimated_seconds") or 0) - elapsed) if state.get("state") == "running" else 0
+        state.update({"elapsed_seconds": elapsed, "estimated_remaining_seconds": eta})
+        return state
+
+    def start_local_bloom_training(self) -> dict[str, Any]:
+        labels = self.label_store().rows()
+        threshold = max(30, int(settings.fl_auto_train_threshold))
+        if len(labels) < threshold:
+            raise ValueError(f"Local classifier training starts after {threshold} unique confirmed questions; this PC has {len(labels)}.")
+        levels = {row["bloom_level"] for row in labels}
+        if len(levels) < 2:
+            raise ValueError("Confirm questions from at least two Bloom levels before training.")
+        with self._lock:
+            if self._local_bloom_training["state"] == "running":
+                return self.local_bloom_training_status()
+            estimate = max(600, len(labels) * 20)
+            self._local_bloom_training = {
+                "state": "running", "started_at": time.time(), "finished_at": None,
+                "step": 0, "total": 0, "message": "Preparing the local CPU training job...",
+                "estimated_seconds": estimate, "label_count": len(labels),
+                "result": None, "error": None,
+            }
+            self._bloom = None
+            thread = threading.Thread(target=self._run_local_bloom_training, args=(labels,),
+                                      name="eduguard-local-bloom-training", daemon=True)
+            thread.start()
+            return self.local_bloom_training_status()
+
+    def _run_local_bloom_training(self, labels: list[dict[str, Any]]) -> None:
+        started = time.time()
+        try:
+            import gc
+            gc.collect()
+            base_model = self._bloom_path()
+            rounds_dir = settings.fl_label_store.parent / "models"
+            output = rounds_dir / f"local_bloom_{time.strftime('%Y%m%d_%H%M%S')}"
+
+            def report(step: int, total: int, message: str) -> None:
+                with self._lock:
+                    self._local_bloom_training.update({"step": step, "total": total, "message": message})
+
+            from local_bloom_training import train_local_bloom
+            result = train_local_bloom(labels, base_model, output, report)
+            if result.get("promoted"):
+                active_record = settings.fl_label_store.parent / "active_bloom_model.json"
+                active_record.parent.mkdir(parents=True, exist_ok=True)
+                tmp = active_record.with_suffix(".tmp")
+                tmp.write_text(json.dumps({"model_dir": result["model_dir"],
+                                           "updated_at": int(time.time()),
+                                           "labels_used": len(labels)}, indent=2), encoding="utf-8")
+                os.replace(tmp, active_record)
+            with self._lock:
+                self._local_bloom_training.update({
+                    "state": "complete", "finished_at": time.time(), "message": result["message"],
+                    "result": result, "error": None,
+                    "elapsed_seconds": round(time.time() - started, 1),
+                })
+        except Exception as exc:
+            logger.exception("Local Bloom training failed")
+            with self._lock:
+                self._local_bloom_training.update({
+                    "state": "failed", "finished_at": time.time(), "message": "Local training could not complete.",
+                    "error": str(exc), "elapsed_seconds": round(time.time() - started, 1),
+                })
 
     def status(self) -> dict[str, Any]:
         # Do not import the ingestion/OCR stack just to render status. OCR

@@ -53,6 +53,7 @@ hiddenimports += [
     "role_access", "uncertainty", "operation_control", "runtime_utils", "summarizer",
     "multimodal_rag", "multi_slm", "qwen_gguf_cli",
     "hashing_vectorizer", "sectioned_summary", "summary_format", "input_validation",
+    "local_bloom_training",
 ]
 
 for package in ["transformers", "tokenizers", "peft", "fitz"]:
@@ -90,7 +91,7 @@ a = Analysis(
         "wandb", "tensorboard", "sphinx",
         # Training / research stacks are not needed at inference time.
         "torchaudio", "torchvision", "datasets", "evaluate", "trl", "bitsandbytes",
-        "openai", "gradio", "easyocr",
+        "openai", "gradio", "easyocr", "cv2",
         # Not imported by the app; pulled in only as optional extras of other packages (~190 MB).
         "nltk", "pyarrow", "pandas", "hf_xet", "IPython", "sympy.testing",
         # scikit-learn + SciPy (~100 MB): the retrieval fallback now uses hashing_vectorizer.py, an exact

@@ -35,6 +35,9 @@ export default function Home() {
             Teacher workspace <span>→</span>
           </Link>
         </div>
+        <p className="mt-4 text-sm text-slate-500">
+          First time here, or need to recover a code? <Link className="text-[#355cda] underline" href="/access">Set up or manage local access</Link>.
+        </p>
         <div className="glass-card mx-auto mt-12 grid max-w-3xl gap-4 rounded-[28px] p-5 text-left sm:grid-cols-[1.2fr_.8fr] sm:p-7">
           <div>
             <span className="status">Local · Offline</span>

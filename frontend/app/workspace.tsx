@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import Link from "next/link";
 import {
 	type FormEvent,
 	type KeyboardEvent,
@@ -20,6 +21,7 @@ import PasswordInput from "./password-input";
 import { clearSession, saveSession, useSession } from "./session";
 import type { HeroClip } from "./video-hero";
 import VideoHero from "./video-hero";
+import AnswerContent from "./answer-content";
 import WaitingGame from "./waiting-game";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -323,6 +325,16 @@ export default function Workspace({ role }: { role: Role }) {
 	const [materials, setMaterials] = useState<{ id: string; name: string }[]>(
 		[],
 	);
+	useEffect(() => {
+		if (!token) return;
+		let live = true;
+		void apiFetch(`${API}/documents?scope=public`, {
+			headers: { Authorization: `Bearer ${token}` },
+		}, 1).then((response) => response.json()).then((result) => {
+			if (live && Array.isArray(result.documents)) setMaterials(result.documents);
+		}).catch(() => undefined);
+		return () => { live = false; };
+	}, [token]);
 	const threadRef = useRef<HTMLDivElement>(null);
 	const [busy, setBusy] = useState("");
 	const operationController = useRef<ReturnType<typeof createOperation> | null>(
@@ -577,20 +589,25 @@ export default function Workspace({ role }: { role: Role }) {
 	}
 
 	const form = (
-		<form className="mt-7 grid gap-4" onSubmit={login}>
-			<label htmlFor="access-code">
-				Local access code
-				<PasswordInput
-					id="access-code"
-					value={code}
-					onChange={setCode}
-					autoFocus
-				/>
-			</label>
-			<button className="btn-primary" disabled={!!busy}>
-				{busy ? "Opening workspace..." : "Continue to workspace →"}
-			</button>
-		</form>
+		<>
+			<form className="mt-7 grid gap-4" onSubmit={login}>
+				<label htmlFor="access-code">
+					Local access code
+					<PasswordInput
+						id="access-code"
+						value={code}
+						onChange={setCode}
+						autoFocus
+					/>
+				</label>
+				<button className="btn-primary" disabled={!!busy}>
+					{busy ? "Opening workspace..." : "Continue to workspace →"}
+				</button>
+			</form>
+			<p className="mt-4 text-sm text-slate-500">
+				First time or forgot your code? <Link className="text-[#355cda] underline" href="/access">Set up or recover access</Link>.
+			</p>
+		</>
 	);
 
 	if (!token && role === "student") {
@@ -828,7 +845,7 @@ export default function Workspace({ role }: { role: Role }) {
 									<p className="student-message-label">
 										{m.role === "user" ? "You" : "Assistant"}
 									</p>
-									<p className="student-message-content">{m.content}</p>
+									<AnswerContent content={m.content} className="student-message-content" />
 								</article>
 							))
 						)}

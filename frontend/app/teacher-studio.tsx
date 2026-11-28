@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentType, KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import VideoHero from "./video-hero";
 import type { HeroClip } from "./video-hero";
 import { clearSession } from "./session";
 import ErrorModal, { errorTitle } from "./error-modal";
 import { type OperationProgress, useOperationProgress } from "./operation-progress";
 import FilePicker from "./file-picker";
+import AnswerContent from "./answer-content";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -87,6 +89,26 @@ function useElapsed(active: boolean) {
 
   return elapsed;
 }
+
+function formatDuration(seconds: number) {
+  const safe = Math.max(0, Math.floor(seconds));
+  if (safe < 60) return `${safe} sec`;
+  const minutes = Math.ceil(safe / 60);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} hr ${minutes % 60} min`;
+}
+
+type LocalTrainingState = {
+  state: "idle" | "running" | "complete" | "failed";
+  step?: number;
+  total?: number;
+  message?: string | null;
+  error?: string | null;
+  estimated_seconds?: number;
+  estimated_remaining_seconds?: number;
+  elapsed_seconds?: number;
+  result?: { promoted?: boolean; base_accuracy?: number; candidate_accuracy?: number; message?: string } | null;
+};
 
 type Bloom = { level: string; confidence: number };
 type Moderation = {
@@ -188,7 +210,7 @@ const TOOLS: {
     id: "qa",
     label: "Ask questions",
     action: "qa",
-    needsClassifier: true,
+    needsClassifier: false,
     intro: "Ask a subject question and get a concise answer from the local model.",
     inputLabel: "Your question",
     placeholder: "e.g. What is the purpose of normalization in database design?",
@@ -214,6 +236,10 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   const [confirmLevel, setConfirmLevel] = useState("");
   const [labelNote, setLabelNote] = useState("");
   const [labelSaving, setLabelSaving] = useState(false);
+  const [trainingOffer, setTrainingOffer] = useState<{ milestone: number; label_count: number; threshold: number; estimated_seconds: number; levels_present: string[] } | null>(null);
+  const [showTrainingModal, setShowTrainingModal] = useState(false);
+  const [localTraining, setLocalTraining] = useState<LocalTrainingState | null>(null);
+  const [trainingStarting, setTrainingStarting] = useState(false);
   const [answer, setAnswer] = useState("");
   const [summary, setSummary] = useState("");
   const [busy, setBusy] = useState("");
@@ -236,7 +262,53 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   const operationElapsed = useElapsed(!!busy);
   const [classifierLoaded, setClassifierLoaded] = useState(false);
   const [classifierFailed, setClassifierFailed] = useState(false);
-  const [classifierLoadAttempt, setClassifierLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    void apiFetch(`${API}/documents?scope=public`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }, 1).then((response) => response.json()).then((result) => {
+      if (live && Array.isArray(result.documents)) setMaterials(result.documents);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    void apiFetch(`${API}/teacher/federated/training`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }, 1).then((response) => response.json()).then((state) => {
+      setLocalTraining(state);
+      if (state.state === "running") setShowTrainingModal(true);
+      if (state.state === "complete" && state.result?.promoted) setClassifierLoaded(true);
+    }).catch(() => undefined);
+  }, [token]);
+
+  useEffect(() => {
+    if (localTraining?.state !== "running") return;
+    let live = true;
+    const poll = async () => {
+      try {
+        const response = await apiFetch(`${API}/teacher/federated/training`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }, 1);
+        const result = await response.json();
+        if (response.ok && live) {
+          setLocalTraining(result);
+          if (result.state === "complete") {
+            setClassifierLoaded(true);
+            setLabelNote(result.result?.message || "Local classifier training finished.");
+          } else if (result.state === "failed") {
+            setLabelNote(result.error || "Local classifier training failed.");
+          }
+        }
+      } catch { /* Keep the latest progress visible while a local poll retries next second. */ }
+    };
+    const timer = window.setInterval(() => void poll(), 1000);
+    void poll();
+    return () => { live = false; window.clearInterval(timer); };
+  }, [localTraining?.state, token]);
 
   async function loadBloomClassifier() {
     // Load silently in the background; do not replace or block the teacher UI.
@@ -256,12 +328,13 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     }
   }
 
-  // Start loading only after the authenticated teacher workspace has mounted.
-  useEffect(() => {
-    if (!classifierLoaded) void loadBloomClassifier();
-    // Initial mount and explicit retry are the only triggers.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [classifierLoadAttempt, token]);
+  // Load the classifier only when the teacher selects a tool that needs it.
+  // Q&A and summaries use the local language model directly.
+  function selectTool(nextTool: ToolId) {
+    setTool(nextTool);
+    const selected = TOOLS.find((candidate) => candidate.id === nextTool);
+    if (selected?.needsClassifier && !classifierLoaded) void loadBloomClassifier();
+  }
 
   function clearOutputs() {
     setBloom(null);
@@ -328,9 +401,13 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
       });
       const d = await r.json();
       if (!r.ok) throw Error(d.detail || "Could not save the confirmed level.");
+      if (d.training_offer) {
+        setTrainingOffer(d.training_offer);
+        setShowTrainingModal(true);
+      }
       setLabelNote(
         d.saved_for_federated_training
-          ? `Saved on this computer only (${d.local_label_count} confirmed questions). Used in the next local training round.`
+          ? `Saved on this computer only (${d.local_label_count} confirmed questions).${d.training_offer ? " Your local training threshold is reached." : ""}`
           : "Review recorded. Label collection is turned off on this computer.",
       );
     } catch (e) {
@@ -340,9 +417,30 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     }
   }
 
+  async function startLocalTraining() {
+    setTrainingStarting(true);
+    setTrainingOffer(null);
+    setShowTrainingModal(true);
+    try {
+      const response = await apiFetch(`${API}/teacher/federated/training/start`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }, 1);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Could not start local classifier training.");
+      setLocalTraining(result);
+      setShowTrainingModal(true);
+    } catch (reason) {
+      setLocalTraining({ state: "failed", error: String(reason).replace("Error: ", "") });
+    } finally {
+      setTrainingStarting(false);
+    }
+  }
+
   async function run(action: Action, explicitTargetLevel?: string) {
     // Target rewrites no longer use classifier re-scoring, so they can run while the classifier loads.
-    if (!q.trim() || (!classifierLoaded && action !== "summary" && action !== "target-rewrite")) return;
+    const requiresClassifier = action === "classify" || action === "moderate" || action === "linguistic";
+    if (!q.trim() || (requiresClassifier && !classifierLoaded)) return;
 
     clearOutputs();
 
@@ -644,7 +742,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
                 aria-selected={tool === t.id}
                 aria-controls="tool-panel"
                 className="ui-tab"
-                onClick={() => setTool(t.id)}
+                onClick={() => selectTool(t.id)}
               >
                 {t.label}
               </button>
@@ -826,7 +924,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
             {answer && (
               <article className="glass-card teacher-result-card rounded-[22px] p-5">
                 <p className="eyebrow">Answer from the local model</p>
-                <p className="teacher-answer">{answer}</p>
+                <AnswerContent content={answer} className="teacher-answer" />
               </article>
             )}
           </div>
@@ -845,7 +943,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
                 className="btn-secondary"
                 onClick={() => {
                   setError("");
-                  setClassifierLoadAttempt((attempt) => attempt + 1);
+                  void loadBloomClassifier();
                 }}
               >
                 Retry loading
@@ -855,6 +953,62 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
         />
       )}
 
+      {typeof document !== "undefined" && showTrainingModal && createPortal(
+        <div className="error-modal-backdrop" onClick={() => setShowTrainingModal(false)}>
+          <section className="error-modal glass-card local-training-modal" role="dialog" aria-modal="true"
+            aria-labelledby="local-training-title" onClick={(event) => event.stopPropagation()}>
+            <span className="error-modal-icon local-training-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v3M12 18v3M3 12h3m12 0h3M5.64 5.64l2.12 2.12m8.48 8.48 2.12 2.12m0-12.72-2.12 2.12m-8.48 8.48-2.12 2.12" />
+                <circle cx="12" cy="12" r="4" />
+              </svg>
+            </span>
+            <h2 id="local-training-title">
+              {trainingOffer ? "Train the Bloom classifier on this PC?" : localTraining?.state === "running" ? "Training the local classifier" : localTraining?.state === "complete" ? "Local training finished" : "Local training needs attention"}
+            </h2>
+            {trainingOffer && localTraining?.state !== "running" ? (
+              <>
+                <p>{trainingOffer.label_count} unique questions have confirmed Bloom levels. You reached the {trainingOffer.threshold}-question milestone.</p>
+                <p>This job fine-tunes the classifier on this PC’s confirmed questions using the CPU. The questions and course files stay on this PC.</p>
+                <p>Estimated time: about {formatDuration(trainingOffer.estimated_seconds)} or longer, depending on this computer. Training needs examples from at least two Bloom levels and promotes the candidate only if it passes a local holdout check.</p>
+                <div className="error-modal-actions">
+                  <button type="button" className="btn-secondary" disabled={trainingStarting} onClick={() => { setTrainingOffer(null); setShowTrainingModal(false); }}>Not now</button>
+                  <button type="button" className="btn-primary" disabled={trainingStarting} onClick={() => void startLocalTraining()}>
+                    {trainingStarting ? "Starting…" : "Yes, train locally"}
+                  </button>
+                </div>
+              </>
+            ) : localTraining?.state === "running" ? (
+              <>
+                <p>{localTraining.message || "Training with confirmed questions on the CPU…"}</p>
+                <p>Elapsed: {formatDuration(localTraining.elapsed_seconds || 0)} · Estimated remaining: {formatDuration(localTraining.estimated_remaining_seconds || localTraining.estimated_seconds || 0)}</p>
+                {localTraining.total ? (
+                  <div className="local-training-progress" role="progressbar" aria-valuenow={Math.round(100 * (localTraining.step || 0) / localTraining.total)} aria-valuemin={0} aria-valuemax={100}>
+                    <span style={{ width: `${Math.max(0, Math.min(100, Math.round(100 * (localTraining.step || 0) / localTraining.total)))}%` }} />
+                  </div>
+                ) : <div className="local-training-progress"><span style={{ width: "18%" }} /></div>}
+                <p className="text-sm">You can close this window; training will continue in the background.</p>
+                <div className="error-modal-actions"><button type="button" className="btn-secondary" onClick={() => setShowTrainingModal(false)}>Close</button></div>
+              </>
+            ) : localTraining?.state === "complete" ? (
+              <>
+                <p>{localTraining.result?.message || "Local training is complete."}</p>
+                {localTraining.result && <p>Holdout accuracy: {Math.round((localTraining.result.base_accuracy || 0) * 100)}% before, {Math.round((localTraining.result.candidate_accuracy || 0) * 100)}% after.</p>}
+                <div className="error-modal-actions"><button type="button" className="btn-primary" onClick={() => setShowTrainingModal(false)}>Done</button></div>
+              </>
+            ) : (
+              <>
+                <p>{localTraining?.error || "The local CPU training job could not start."}</p>
+                <div className="error-modal-actions">
+                  <button type="button" className="btn-secondary" onClick={() => setShowTrainingModal(false)}>Close</button>
+                  <button type="button" className="btn-primary" disabled={trainingStarting} onClick={() => void startLocalTraining()}>{trainingStarting ? "Starting…" : "Try again"}</button>
+                </div>
+              </>
+            )}
+          </section>
+        </div>,
+        document.body,
+      )}
 
       {busy && <LoadingComponent label={busy} hint={loadingHint} showGame={true} onCancel={cancelOperation} progress={progress} />}
       {showSuccess && <LoadingComponent label="" hint="Operation completed successfully" success={true} successMessage={success.message} finalElapsed={success.elapsed} />}

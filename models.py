@@ -622,7 +622,14 @@ class RAGGenerator:
             # QA: keep grounded answers even when they reuse the notes' wording (see sanitize_rag_answer).
             text = sanitize_rag_answer(text, chunk_texts, on_copy="trim")
             # Notes were supplied: drop sentences the notes do not support.
-            text = keep_supported_sentences(text, list(support_texts) if support_texts else chunk_texts)
+            # A loose majority overlap lets a plausible but partly invented claim through when it
+            # repeats the document's topic words. Use a conservative threshold; unsupported claims
+            # are dropped, and an empty result becomes the notes-only refusal.
+            text = keep_supported_sentences(
+                text,
+                list(support_texts) if support_texts else chunk_texts,
+                min_support=0.65,
+            )
         return GenerationOutput(
             answer=text,
             chunks=norm,

@@ -4,6 +4,14 @@ from typing import Literal
 BloomLevel = Literal["Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create"]
 
 class LoginRequest(BaseModel): role: Literal["student", "teacher"]; access_code: str = Field(min_length=1, max_length=200)
+class FirstRunSetupRequest(BaseModel):
+    student_code: str = Field(min_length=10, max_length=128)
+    teacher_code: str = Field(min_length=10, max_length=128)
+class ChangeAccessCodeRequest(BaseModel): new_code: str = Field(min_length=10, max_length=128)
+class RecoverAccessCodeRequest(BaseModel):
+    role: Literal["student", "teacher"]
+    recovery_key: str = Field(min_length=20, max_length=200)
+    new_code: str = Field(min_length=10, max_length=128)
 class TextRequest(BaseModel): question: str = Field(min_length=1, max_length=4000); scope: Literal["public", "protected"] = "public"; top_k: int = Field(default=4, ge=1, le=8)
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]

@@ -74,17 +74,13 @@ class Settings(BaseSettings):
     generator_rewrite_base_path: str = ""
     generator_rewrite_lora_path: str = ""
     generator_rewrite_lora_scale: float = 0.0
-    session_secret: str = "local1234"
-    # Sign-in codes for the two workspaces. Can be overridden with STUDENT_ACCESS_CODE /
-    # TEACHER_ACCESS_CODE in the environment or the package's .env file.
-    student_access_code: str = "student!@#$"
-    teacher_access_code: str = "teacher!1@2"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     # Federated learning: teacher-confirmed Bloom labels are kept on this machine only and
     # used by training/federated/local_round.py; only adapter weights ever leave the site.
     fl_collect_labels: bool = True
     fl_label_store: Path = ROOT / "data" / "federated_local" / "confirmed_labels.jsonl"
     fl_site_id: str = "site_local"
+    fl_auto_train_threshold: int = 30
     def origins(self) -> list[str]: return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
 
 settings = Settings()

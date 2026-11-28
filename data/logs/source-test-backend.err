@@ -1,0 +1,29 @@
+INFO:     Started server process [11292]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:models:Loading Qwen GGUF from C:\Users\tahiy\PycharmProjects\Eduguard\models\qwen.gguf (n_ctx=4096, threads=8)
+INFO:backend.service:Primed target_rewrite prompt cache in 18.2s
+INFO:backend.service:Primed question_answering prompt cache in 3.3s
+INFO:backend.service:Primed summarization prompt cache in 5.6s
+INFO:backend.service:Blended rewrite model disabled (scale=0.0, base=False, lora=False)
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s][ALoading weights:  80%|#######9  | 232/291 [00:00<00:00, 2039.27it/s]
+Loading weights:  71%|#######1  | 208/291 [00:00<00:00, 2069.33it/s][ALoading weights: 100%|##########| 291/291 [00:00<00:00, 2241.07it/s]
+Loading weights: 100%|##########| 291/291 [00:00<00:00, 2340.19it/s]
+INFO:retriever:Loading shared retrieval encoder: models/bge-small
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  20%|##        | 40/199 [00:00<00:00, 354.12it/s]Loading weights: 100%|##########| 199/199 [00:00<00:00, 1279.87it/s]
+INFO:encoder_backends:StableTextEncoder backend=transformers model=models\bge-small
+INFO:retriever:FAISS index built: N=16, D=384
+INFO:models:Generation finished: reason=stop elapsed_s=22.796 output_chars=114 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=15.400 output_chars=91 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=22.223 output_chars=49 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=35.315 output_chars=114 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=57.813 output_chars=247 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=42.424 output_chars=188 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=38.989 output_chars=83 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=37.839 output_chars=188 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=42.572 output_chars=59 max_tokens=128
+INFO:models:Generation finished: reason=stop elapsed_s=32.592 output_chars=55 max_tokens=128

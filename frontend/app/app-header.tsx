@@ -9,6 +9,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/student", label: "Student" },
   { href: "/teacher", label: "Teacher" },
+  { href: "/access", label: "Access codes" },
 ];
 
 export default function AppHeader() {

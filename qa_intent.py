@@ -120,10 +120,43 @@ def as_points(answer: str, extra_sentences: list[str], max_points: int = 7) -> s
             continue
         w = _words(s)
         # skip a sentence that mostly repeats a listed point (overlap measured on the shorter one)
-        if w and any(len(w & _words(p)) / max(1, min(len(w), len(_words(p)))) >= 0.6 for p in points):
+        duplicate = False
+        for existing in points:
+            existing_words = _words(existing)
+            shared = min(len(w), len(existing_words))
+            if shared >= 3 and len(w & existing_words) / shared >= 0.8:
+                duplicate = True
+                break
+        if duplicate:
             continue
         points.append(s if s.endswith((".", "!", "?")) else s + ".")
     return "\n".join(f"- {p}" for p in points) if points else answer
+
+
+def as_table(answer: str, extra_sentences: list[str], max_rows: int = 7) -> str:
+    """Render a normal answer as a Markdown table when a table is explicitly requested.
+
+    Dedicated comparison questions use ``layout_comparison``; this helper covers other
+    table requests and is also a safe fallback if a comparison could not be decomposed.
+    It only rearranges generated/source sentences and does not add claims.
+    """
+    rows: list[str] = []
+    extra = [sentence for text in (extra_sentences or []) for sentence in _sentences(text)]
+    for sentence in _sentences(answer) + extra:
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        cell = _cell(sentence)
+        if any(cell.casefold() == existing.casefold() for existing in rows):
+            continue
+        rows.append(cell)
+        if len(rows) >= max_rows:
+            break
+    if not rows:
+        return answer
+    return "| Point | Details |\n|---|---|\n" + "\n".join(
+        f"| {index} | {detail} |" for index, detail in enumerate(rows, start=1)
+    )
 
 
 def _cell(text: str) -> str:
@@ -144,6 +177,63 @@ def layout_comparison(a: str, b: str, rows: list[tuple[str, str, str]], fmt: str
     out = [f"{A}:"] + [f"- {label}: {x}" for label, x, _ in rows if x]
     out += ["", f"{B}:"] + [f"- {label}: {y}" for label, _, y in rows if y]
     return "\n".join(out)
+
+
+def comparison_table(answer: str, a: str, b: str) -> str:
+    """Guarantee a side-by-side table from one grounded comparison answer."""
+    text = (answer or "").strip()
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    table_lines = [line for line in lines if re.match(r"^\|.*\|$", line)]
+    if len(table_lines) >= 2:
+        header = [_cell(cell).casefold() for cell in table_lines[0].strip("|").split("|")]
+        flat_header = [re.sub(r"[^a-z0-9]", "", cell) for cell in header]
+        key_a = re.sub(r"[^a-z0-9]", "", a.casefold())
+        key_b = re.sub(r"[^a-z0-9]", "", b.casefold())
+        if any(key_a in cell for cell in flat_header) and any(key_b in cell for cell in flat_header):
+            return "\n".join(table_lines)
+    elif "|" in text:
+        # QA sanitization can flatten Markdown rows into one line. Rebuild the model's
+        # three-column table when its header still identifies both requested topics.
+        cells = [cell.strip() for cell in text.strip().strip("|").split("|") if cell.strip()]
+        if len(cells) >= 6:
+            header = [re.sub(r"[^a-z0-9]", "", cell.casefold()) for cell in cells[:3]]
+            key_a = re.sub(r"[^a-z0-9]", "", a.casefold())
+            key_b = re.sub(r"[^a-z0-9]", "", b.casefold())
+            if any(key_a in cell for cell in header) and any(key_b in cell for cell in header):
+                groups = [cells[i:i + 3] for i in range(3, len(cells), 3)]
+                rows = ["| " + " | ".join(cells[:3]) + " |", "|---|---|---|"]
+                rows.extend("| " + " | ".join(group) + " |" for group in groups
+                            if len(group) == 3 and not all(re.fullmatch(r":?-{3,}:?", cell) for cell in group))
+                if len(rows) > 2:
+                    return "\n".join(rows)
+
+    def mentions(text: str, entity: str) -> bool:
+        flat_text = re.sub(r"[^a-z0-9]", "", text.casefold())
+        flat_entity = re.sub(r"[^a-z0-9]", "", entity.casefold())
+        variants = {flat_entity, flat_entity.rstrip("s")}
+        if flat_entity in {"sidechain", "sidechains"}:
+            variants.update({"sidechain", "sidechains"})
+        return any(value and value in flat_text for value in variants)
+
+    left: list[str] = []
+    right: list[str] = []
+    for sentence in _sentences(text):
+        # Turn contrast sentences into independent, attributable cells.
+        clauses = re.split(r"\s*(?:;|\bwhile\b|\bwhereas\b|\bbut\b|\bunlike\b|\bin contrast\b|\bon the other hand\b|\bcompared with\b)\s*",
+                           sentence, flags=re.I)
+        for clause in clauses:
+            has_a, has_b = mentions(clause, a), mentions(clause, b)
+            cleaned = _cell(clause)
+            if has_a and not has_b and cleaned not in left:
+                left.append(cleaned)
+            if has_b and not has_a and cleaned not in right:
+                right.append(cleaned)
+
+    if left or right:
+        return layout_comparison(a, b, [("Details in the notes", " ".join(left), " ".join(right))], "table")
+    # The model may omit the entity names while still producing relevant text. Keep the answer
+    # visible in a real table; don't fabricate a per-entity fact when attribution is unclear.
+    return "| Point | Details |\n|---|---|\n" + f"| Comparison from the notes | {_cell(text)} |"
 
 
 _PRONOUN = re.compile(r"\b(its|it's|it|they|them|their|this|that|these|those)\b", re.I)

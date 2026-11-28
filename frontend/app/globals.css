@@ -478,6 +478,32 @@ to  {
   line-height:1.78;
 }
 
+.student-message-table-wrap {
+  max-width:100%;
+  overflow-x:auto;
+  margin-top:.35rem;
+}
+
+.student-message-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:.9rem;
+  line-height:1.55;
+}
+
+.student-message-table th,.student-message-table td {
+  padding:.65rem .75rem;
+  border:1px solid rgba(93,125,158,.22);
+  text-align:left;
+  vertical-align:top;
+}
+
+.student-message-table th {
+  color:#294c70;
+  font-weight:750;
+  background:rgba(92,139,190,.09);
+}
+
 .student-message-sources  {
   margin:.9rem 0 0;
   color:#527795;
@@ -1328,6 +1354,7 @@ section.teacher-console.glass-card  {
   color:#526b86;
   font-size:.9rem;
   line-height:1.7;
+  white-space:pre-wrap;
 }
 
 .teacher-rewrite  {
@@ -1547,6 +1574,38 @@ section.teacher-console.glass-card  {
 .student-message-content  {
   font-size:.93rem;
   line-height:1.7;
+}
+
+.answer-table-wrap {
+  max-width:100%;
+  overflow-x:auto;
+  border:1px solid var(--line);
+  border-radius:12px;
+}
+
+.answer-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:.92rem;
+  line-height:1.55;
+}
+
+.answer-table th,
+.answer-table td {
+  padding:.75rem .9rem;
+  border-bottom:1px solid var(--line);
+  text-align:left;
+  vertical-align:top;
+}
+
+.answer-table th {
+  background:rgba(53,92,218,.08);
+  color:var(--ink);
+  font-weight:700;
+}
+
+.answer-table tr:last-child td {
+  border-bottom:0;
 }
 }
 
@@ -2671,6 +2730,32 @@ section.teacher-console.glass-card  {
   animation:error-modal-pop .18s ease both;
 }
 
+.local-training-modal {
+  width:min(100%,34rem);
+}
+
+.local-training-icon {
+  color:#355cda;
+  background:rgba(74,116,207,.12);
+  box-shadow:0 0 0 6px rgba(74,116,207,.06);
+}
+
+.local-training-progress {
+  width:100%;
+  height:.65rem;
+  overflow:hidden;
+  border-radius:999px;
+  background:rgba(74,116,207,.14);
+}
+
+.local-training-progress span {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#4a74cf,#60a5e8);
+  transition:width .35s ease;
+}
+
 .error-modal-icon  {
   display:grid;
   place-items:center;
@@ -2769,6 +2854,11 @@ section.teacher-console.glass-card  {
 
 .password-field input {
   padding-right:2.9rem;
+}
+
+.password-field input::-ms-reveal,
+.password-field input::-ms-clear {
+  display:none;
 }
 
 .password-toggle {

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "student": {
+    "salt": "f0761e98b0529b6cf1a832ef3850976a",
+    "hash": "6d7587c26b1a4902cdc989228c849ee689a78ee176af29a19a344b8c8bf85c50"
+  },
+  "teacher": {
+    "salt": "2275dddd60723b7e232e6d9ac9d2575c",
+    "hash": "de665a173bbc1b11ad8228c8016f374990827fab083ede2a4cac489867a8b62e"
+  },
+  "recovery": {
+    "salt": "51c4cbe3c5aeadbc428771158ca86c34",
+    "hash": "d1242389eb992d37dedc89ec089e9bc346f3d8d848b157bf6739cffae16c1227"
+  },
+  "session_secret": "KXyndCcQ_8x1DSXWUedgU7x3iDo9UWPpdW-Xr__dma7XDqANBZkcL1dtNDXQMi9D",
+  "token_version": 1,
+  "workspace_ids": {
+    "teacher": "d5313f69907544508f15a8f396b62415"
+  }
+}

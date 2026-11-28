@@ -59,11 +59,13 @@ def merge_corpus_for_summary(chunks: Sequence[Any], *, max_chars: int = 7200) ->
     """Merge document chunks in source order while removing ingestion overlap."""
     ordered = sorted(
         chunks,
-        key=lambda c: (str(getattr(c, "source", "")), int(getattr(c, "page", 0) or 0), int(getattr(c, "chunk_id", 0))),
+        key=lambda c: (str(getattr(c, "source", "")), str(getattr(c, "document_id", "") or ""),
+                       int(getattr(c, "page", 0) or 0), int(getattr(c, "chunk_id", 0))),
     )
     seen: set[str] = set()
     parts: List[str] = []
     total = 0
+    previous_document: tuple[str, str] | None = None
 
     def token_key(token: str) -> str:
         return re.sub(r"\W+", "", token.lower())
@@ -77,10 +79,11 @@ def merge_corpus_for_summary(chunks: Sequence[Any], *, max_chars: int = 7200) ->
             continue
         seen.add(key)
 
+        current_document = (str(getattr(chunk, "source", "")), str(getattr(chunk, "document_id", "") or ""))
         # Ingestion uses overlapping word windows. Remove the longest suffix
         # of the previous chunk that repeats at the start of this chunk, while
         # retaining the source's original punctuation and line breaks.
-        if parts:
+        if parts and current_document == previous_document:
             previous_words = list(re.finditer(r"\S+", parts[-1]))
             current_words = list(re.finditer(r"\S+", text))
             max_overlap = min(160, len(previous_words), len(current_words))
@@ -113,6 +116,7 @@ def merge_corpus_for_summary(chunks: Sequence[Any], *, max_chars: int = 7200) ->
             break
         parts.append(text)
         total += len(separator) + len(text)
+        previous_document = current_document
     return "\n\n".join(parts)
 
 def merged_document_retrieval_result(chunks: Sequence[Any], *, max_chars: int = 7200) -> List[RetrievalResult]:
@@ -304,16 +308,18 @@ def keep_supported_sentences(answer: str, chunk_texts: Sequence[str], *, min_sup
     text = (answer or "").strip()
     if not text or text == _REFUSAL:
         return _REFUSAL
-    source = set()
-    for chunk in chunk_texts:
-        source |= _content_stems(chunk)
+    # Measure support within one passage at a time. Pooling terms across every passage can make
+    # an invented combination look grounded just because its individual words occur somewhere
+    # in the document.
+    source_sets = [_content_stems(chunk) for chunk in chunk_texts if chunk]
     kept = []
     for sentence in re.split(r"(?<=[.!?])\s+", text):
         stems = _content_stems(sentence)
         if len(stems) < 3:  # too short to judge (e.g. "Yes."): keep with its neighbours
             kept.append(sentence)
             continue
-        if len(stems & source) / len(stems) >= min_support:
+        support = max((len(stems & source) / len(stems) for source in source_sets), default=0.0)
+        if support >= min_support:
             kept.append(sentence)
     result = " ".join(s for s in kept if s).strip()
     # A short answer such as "96%" or "243 days" has no long content words but is still an answer.
@@ -477,6 +483,11 @@ _GENERIC_QUESTION_WORDS = {
     "kinds", "list", "mention", "name", "names", "explain", "describe", "define", "give", "tell", "show", "state",
     "included", "include", "includes", "mentioned", "discussed", "covered", "given", "listed", "notes", "note", "pdf",
     "document", "lecture", "slides", "slide", "material", "uploaded", "please", "main", "different", "various",
+    "difference", "differences", "compare", "comparison", "contrast", "contrasts", "differentiate", "versus", "vs",
+    "write", "provide", "present", "outline", "using", "table", "tabular", "tabulate", "format", "form", "down", "up",
+    "simple", "short", "detailed", "detail", "briefly", "points", "pointwise", "bullet", "bullets",
+    "work", "works", "working", "operate", "operates", "operating", "function", "functions", "functioning",
+    "advantage", "advantages", "disadvantage", "disadvantages", "benefit", "benefits", "limitation", "limitations",
     "according", "between", "also", "other", "more", "most", "many", "much", "can", "could", "should", "would", "will",
     "have", "has", "had", "been", "being", "its", "it's", "your", "my", "our", "you", "use", "used", "using", "example",
     "examples", "briefly", "detail", "details", "summary", "summarize", "category", "categories", "classes", "forms",
@@ -501,6 +512,8 @@ def notes_contain_terms(question: str, notes_text: str) -> bool:
     text = (notes_text or "").lower()
 
     def found(term: str) -> bool:
+        if term.startswith("sidechain") and re.search(r"\bside[\s-]*chains?\b", text):
+            return True
         stems = {term, term.rstrip("s"), term[:-2] if term.endswith("es") else term,
                  term[:-3] + "y" if term.endswith("ies") else term}
         return any(re.search(r"\b" + re.escape(s), text) for s in stems if len(s) >= 3)
