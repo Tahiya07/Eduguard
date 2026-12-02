@@ -25,7 +25,7 @@ export default function Home() {
         <div className="hero-visual" aria-label="EduGuard learning workspace preview">
           <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
           <div className="visual-card card-back"><span className="mini-label">YOUR MATERIAL</span><div className="skeleton-line long" /><div className="skeleton-line medium" /><div className="skeleton-line short" /><div className="card-note"><span className="note-dot" /> Pages indexed locally</div></div>
-          <div className="visual-card card-front"><div className="visual-top"><span className="brand-mark small">E</span><span className="mini-label">STUDENT WORKSPACE</span><span className="online-dot" /></div><div className="prompt-box"><span className="mini-label">ASK ABOUT YOUR NOTES</span><strong>Explain this concept with an example…</strong></div><div className="answer-box"><span className="answer-badge">EDUGUARD</span><div className="skeleton-line long" /><div className="skeleton-line medium" /><div className="skeleton-line long" /><div className="source-pill">Source · Lecture notes, p. 4</div></div></div>
+          <div className="visual-card card-front"><div className="visual-top"><img src="/framework-icon.svg" alt="" aria-hidden="true" className="brand-mark small" /><span className="mini-label">STUDENT WORKSPACE</span><span className="online-dot" /></div><div className="prompt-box"><span className="mini-label">ASK ABOUT YOUR NOTES</span><strong>Explain this concept with an example…</strong></div><div className="answer-box"><span className="answer-badge">EDUGUARD</span><div className="skeleton-line long" /><div className="skeleton-line medium" /><div className="skeleton-line long" /><div className="source-pill">Source · Lecture notes, p. 4</div></div></div>
           <div className="floating-bloom"><span className="bloom-symbol">✳</span><div><strong>Bloom-aware tools</strong><small>Made for educators</small></div></div>
           <div className="visual-caption">A focused space to learn and teach</div>
         </div>
@@ -60,7 +60,7 @@ export default function Home() {
 
       <section className="closing wrap"><div><p className="eyebrow">LEARNING, WITH PURPOSE</p><h2>Bring your materials.<br /><span>Keep your intent.</span></h2></div><a className="button-light" href={downloadUrl} target="_blank" rel="noreferrer">Download EduGuard <span>↗</span></a></section>
 
-      <footer className="footer wrap"><Link href="#top" className="brand"><span className="brand-mark">E</span><span>EduGuard</span></Link><p>Local academic assistance for more thoughtful learning.</p><a href="#top">Back to top ↑</a><small>© {new Date().getFullYear()} EduGuard</small></footer>
+      <footer className="footer wrap"><Link href="#top" className="brand"><img src="/framework-icon.svg" alt="" aria-hidden="true" className="brand-mark" /><span>EduGuard</span></Link><p>Local academic assistance for more thoughtful learning.</p><a href="#top">Back to top ↑</a><small>© {new Date().getFullYear()} EduGuard</small></footer>
     </main>
   );
 }
