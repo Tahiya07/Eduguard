@@ -243,5 +243,17 @@ h1,h2,h3{font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:-.055em}
   .hero-actions{gap:12px;flex-wrap:wrap}
   .hero-actions .button-primary,.closing .button-light{gap:10px;padding:14px 18px;white-space:nowrap}
   .hero-actions .button-quiet{white-space:nowrap}
+  .hero-copy{text-align:center}
+  .hero-copy .eyebrow,.section-heading .eyebrow{justify-content:center}
+  .hero-lede,.section-heading>p{margin-inline:auto}
+  .hero-actions,.hero-proof{justify-content:center}
+  .section-heading{text-align:center}
+  .feature-card,.guide-grid article{text-align:center}
+  .feature-icon{margin-inline:auto}
+  .abstract-card h2,.closing>div{text-align:center}
+  .closing{align-items:center}
+  .footer{justify-items:center;text-align:center}
+  .footer>a:not(.brand){justify-self:center}
+  .footer small{text-align:center}
 }
 
