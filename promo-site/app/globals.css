@@ -235,5 +235,9 @@ h1,h2,h3{font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:-.055em}
   .guide-step p{font-size:14px}
   .guide-step p.guide-detail{font-size:13px}
   .guide-nav-card b{font-size:13px}
+  .footer{grid-template-columns:1fr;align-items:start;gap:12px;padding-block:26px 34px}
+  .footer p{grid-column:1;grid-row:auto}
+  .footer>a:not(.brand){justify-self:start}
+  .footer small{text-align:left}
 }
 
