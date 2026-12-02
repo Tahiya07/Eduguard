@@ -239,5 +239,9 @@ h1,h2,h3{font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:-.055em}
   .footer p{grid-column:1;grid-row:auto}
   .footer>a:not(.brand){justify-self:start}
   .footer small{text-align:left}
+  .hero h1{font-size:clamp(32px,9vw,38px)}
+  .hero-actions{gap:12px;flex-wrap:wrap}
+  .hero-actions .button-primary,.closing .button-light{gap:10px;padding:14px 18px;white-space:nowrap}
+  .hero-actions .button-quiet{white-space:nowrap}
 }
 
