@@ -1,7 +1,7 @@
 import Link from "next/link";
 import SiteNav from "./site-nav";
 
-const downloadUrl = "https://drive.google.com/file/d/1xrtjaJd8NrvGFkZehJfDdgwj6XLeTvXu/view";
+const downloadUrl = "https://drive.google.com/drive/folders/1wpddKn2jmD7ocy5F6WN5d19pupRfJ7Ox?usp=sharing";
 
 const features = [
   { number: "01", title: "Learn from your material", text: "Ask questions and summarize course notes with answers grounded in the documents you provide." },
