@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 const ACCEPT = ".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp";
 
-/** Upload area with a real "Choose a document" button that opens the file dialog. */
+/** Document picker that accepts a file drop or opens the native file dialog. */
 export default function FilePicker({
   file,
   onChange,
@@ -17,8 +17,20 @@ export default function FilePicker({
   disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const selectFile = (candidate?: File) => {
+    if (!candidate) return;
+    if (ACCEPT.split(",").some((ext) => candidate.name.toLowerCase().endsWith(ext))) onChange(candidate);
+    else onChange(null);
+  };
   return (
-    <div className="file-picker">
+    <div
+      className={`file-picker${dragging ? " is-dragging" : ""}`}
+      onDragEnter={(e) => { e.preventDefault(); if (!disabled) setDragging(true); }}
+      onDragOver={(e) => { e.preventDefault(); if (!disabled) e.dataTransfer.dropEffect = "copy"; }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); if (!disabled) selectFile(e.dataTransfer.files?.[0]); }}
+    >
       <button
         type="button"
         className="file-picker-button"
@@ -32,12 +44,8 @@ export default function FilePicker({
         </svg>
         {file ? "Change document" : "Choose a document"}
       </button>
-      {file && (
-        <span className="file-picker-name" title={file.name}>
-          {file.name}
-        </span>
-      )}
-      <span className="field-hint">{hint}</span>
+      {file && <span className="file-picker-name" title={file.name}>{file.name}</span>}
+      <span className="field-hint">Drop a document here or choose one · {hint}</span>
       <input
         ref={input}
         className="sr-only"
@@ -46,8 +54,8 @@ export default function FilePicker({
         tabIndex={-1}
         aria-hidden="true"
         onChange={(e) => {
-          onChange(e.target.files?.[0] || null);
-          e.target.value = ""; // allow picking the same file again after removing it
+          selectFile(e.target.files?.[0]);
+          e.target.value = "";
         }}
       />
     </div>

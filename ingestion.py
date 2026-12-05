@@ -316,7 +316,7 @@ class DocumentIngestor:
     OCR_MIN_WORDS = 15
 
     def _ocr_pdf_page(self, page) -> str:
-        """Render one PDF page at 200 dpi and read it with Tesseract (no OCR available -> "")."""
+        """Render one PDF page and OCR its text block (no OCR available -> "")."""
         try:
             status = ocr_backend_status()
             if not status.get("available") or status.get("engine") != "pytesseract":
@@ -327,8 +327,11 @@ class DocumentIngestor:
             from PIL import Image
 
             pytesseract.pytesseract.tesseract_cmd = status.get("command") or resolve_tesseract_cmd()
-            pix = page.get_pixmap(dpi=200)
-            return str(pytesseract.image_to_string(Image.open(io.BytesIO(pix.tobytes("png")))) or "")
+            pix = page.get_pixmap(dpi=250)
+            image = Image.open(io.BytesIO(pix.tobytes("png")))
+            # PSM 4 handles the paper's body column and its marginal marks more
+            # consistently than block mode for these exam scans.
+            return str(pytesseract.image_to_string(image, config="--psm 4") or "")
         except Exception as exc:  # OCR is a best effort; a failed page is skipped as before
             logger.warning("OCR of PDF page %s failed: %s", getattr(page, "number", "?"), exc)
             return ""

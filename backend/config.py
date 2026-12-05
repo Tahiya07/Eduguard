@@ -23,6 +23,7 @@ ROOT = _app_root()
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
+    eduguard_demo_mode: bool = True
     bloom_model_size: str = "0.5b"
     bloom_model_dir: str | None = None
     bloom_use_quantized: bool = False
@@ -81,6 +82,14 @@ class Settings(BaseSettings):
     fl_label_store: Path = ROOT / "data" / "federated_local" / "confirmed_labels.jsonl"
     fl_site_id: str = "site_local"
     fl_auto_train_threshold: int = 30
+    # Live, multi-installation coordination is separate from the local Apply Training path.
+    fl_server_dir: Path = ROOT / "data" / "federated_server"
+    fl_registration_key: str = ""
+    fl_min_clients: int = 2
+    fl_round_timeout_seconds: int = 86400
+    fl_accuracy_max_regression: float = 0.02
+    fl_macro_f1_max_regression: float = 0.03
+    fl_qwk_max_regression: float = 0.03
     def origins(self) -> list[str]: return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
 
 settings = Settings()

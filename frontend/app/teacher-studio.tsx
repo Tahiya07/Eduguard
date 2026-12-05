@@ -111,6 +111,7 @@ type LocalTrainingState = {
 };
 
 type Bloom = { level: string; confidence: number };
+type DocumentBloomResult = { number: number; part?: string; question: string; level: string; confidence: number; source: string; page?: number | null };
 type Moderation = {
   bloom_level: string;
   target_higher_level: string;
@@ -129,8 +130,9 @@ type LoadingProps = {
   progress?: OperationProgress | null;
 };
 
-type Action = "classify" | "moderate" | "linguistic" | "target-rewrite" | "qa" | "summary";
-type ToolId = "classify" | "rewrite" | "linguistic" | "summary" | "qa";
+type Action = "classify" | "moderate" | "linguistic" | "target-rewrite" | "qa" | "summary" | "consult";
+type ToolId = "classify" | "rewrite" | "linguistic" | "summary" | "qa" | "consult";
+type ConsultMessage = { role: "user" | "assistant"; content: string; sources?: { source?: string; page?: number }[] };
 
 const BLOOM_LEVELS = [
   { level: "Remember", code: "C1", hint: "Recall facts and terms" },
@@ -171,10 +173,10 @@ const TOOLS: {
     label: "Check Bloom level",
     action: "classify",
     needsClassifier: true,
-    intro: "Find out which Bloom level a question tests. You can then confirm or correct the result.",
-    inputLabel: "Exam or assessment question",
-    placeholder: "e.g. Explain how a deadlock can occur between two processes.",
-    hint: "Enter one question at a time.",
+    intro: "Classify a question, or ask for numbered questions and their Bloom levels from an uploaded PDF.",
+    inputLabel: "Question or request about your uploaded PDF",
+    placeholder: "e.g. From the PDF, list the Bloom level of question no. 3 — or list every question and its level.",
+    hint: "You can enter one question or ask for a numbered question / all questions from an uploaded PDF.",
   },
   {
     id: "rewrite",
@@ -190,7 +192,9 @@ const TOOLS: {
     id: "linguistic",
     label: "Improve wording",
     action: "linguistic",
-    needsClassifier: true,
+    // The wording endpoint uses the local generator only; the Bloom classifier
+    // is not part of this operation and must not disable its button.
+    needsClassifier: false,
     intro: "Make a question clearer and grammatically correct without changing what it asks.",
     inputLabel: "Question to improve",
     placeholder: "e.g. explain how do a stack and queue differs in there order of removing items",
@@ -214,7 +218,17 @@ const TOOLS: {
     intro: "Ask a subject question and get a concise answer from the local model.",
     inputLabel: "Your question",
     placeholder: "e.g. What is the purpose of normalization in database design?",
-    hint: "Works without any uploaded material. Answers can be wrong, so check them before use.",
+    hint: "Ask for an answer, or explicitly request a Bloom-level practice question based on your uploaded notes. Without material, the local model uses general knowledge.",
+  },
+  {
+    id: "consult",
+    label: "Consult",
+    action: "consult",
+    needsClassifier: false,
+    intro: "Discuss your material and get help planning, drafting or refining assessment questions. Ask how the six Bloom levels shape a question and which action verbs may fit. A draft is not automatically classified or changed to another level.",
+    inputLabel: "Your message",
+    placeholder: "e.g. Help me draft an Evaluate-level question about this topic from my notes, and explain why it calls for evaluation.",
+    hint: "After drafting, you can choose Check Bloom level or Rewrite to a level. Select whether Consult may also use general knowledge; uploaded material remains local.",
   },
 ];
 
@@ -222,6 +236,8 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   const [q, setQ] = useState("");
   const [tool, setTool] = useState<ToolId>("classify");
   const [bloom, setBloom] = useState<Bloom | null>(null);
+  const [documentBloomResults, setDocumentBloomResults] = useState<DocumentBloomResult[]>([]);
+  const [documentBloomTruncated, setDocumentBloomTruncated] = useState(false);
   const [mod, setMod] = useState<Moderation | null>(null);
   const [linguisticMod, setLinguisticMod] = useState<{ original: string; improved: string } | null>(null);
   const [targetRewrite, setTargetRewrite] = useState<{
@@ -240,7 +256,19 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   const [showTrainingModal, setShowTrainingModal] = useState(false);
   const [localTraining, setLocalTraining] = useState<LocalTrainingState | null>(null);
   const [trainingStarting, setTrainingStarting] = useState(false);
+  const [flCoordinator, setFlCoordinator] = useState("");
+  const [flDisplayName, setFlDisplayName] = useState("");
+  const [flInvitation, setFlInvitation] = useState("");
+  const [flClientId, setFlClientId] = useState("");
+  const [flStatus, setFlStatus] = useState<Record<string, any> | null>(null);
+  const [flLocalCoordinatorStatus, setFlLocalCoordinatorStatus] = useState<Record<string, any> | null>(null);
+  const [flMessage, setFlMessage] = useState("");
+  const [flBusy, setFlBusy] = useState("");
+  const [flTrainingState, setFlTrainingState] = useState("");
+  const [flQuorum, setFlQuorum] = useState(2);
   const [answer, setAnswer] = useState("");
+  const [consultMessages, setConsultMessages] = useState<ConsultMessage[]>([]);
+  const [consultKnowledgeMode, setConsultKnowledgeMode] = useState<"material_only" | "material_and_general">("material_and_general");
   const [summary, setSummary] = useState("");
   const [busy, setBusy] = useState("");
   const operationController = useRef<ReturnType<typeof createOperation> | null>(null);
@@ -262,6 +290,8 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   const operationElapsed = useElapsed(!!busy);
   const [classifierLoaded, setClassifierLoaded] = useState(false);
   const [classifierFailed, setClassifierFailed] = useState(false);
+  const [classifierLoading, setClassifierLoading] = useState(false);
+  const classifierLoadPromise = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -273,6 +303,197 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     }).catch(() => undefined);
     return () => { live = false; };
   }, [token]);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("eduguard-federated-client-v1") || "{}");
+      setFlCoordinator(saved.coordinator_url || "");
+      setFlDisplayName(saved.display_name || "");
+      setFlClientId(saved.client_id || "");
+    } catch { /* A damaged optional federation setting can be re-entered here. */ }
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    const refresh = async () => {
+      try {
+        const localResponse = await apiFetch(`${API}/federated/v1/status`, { headers: { Authorization: `Bearer ${token}` } }, 1);
+        const localResult = await localResponse.json();
+        if (localResponse.ok && live) setFlLocalCoordinatorStatus(localResult);
+        if (flClientId && flCoordinator) {
+          const remoteResponse = await apiFetch(`${API}/federated/v1/client/remote-status`, { headers: { Authorization: `Bearer ${token}` } }, 1);
+          const remoteResult = await remoteResponse.json();
+          if (remoteResponse.ok && live) setFlStatus(remoteResult);
+        } else if (localResponse.ok && live) setFlStatus(localResult);
+      } catch { /* Live federation is optional and does not affect local tools. */ }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 8000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [token, flCoordinator, flClientId]);
+
+  async function federatedRequest(path: string, method = "POST", body?: Record<string, unknown>) {
+    const response = await apiFetch(`${API}/federated/v1${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }, 2);
+    const result = await response.json();
+    if (!response.ok) throw Error(result.detail || "Federated operation could not complete.");
+    return result;
+  }
+
+  function saveFederatedClient(fields: Record<string, string>) {
+    localStorage.setItem("eduguard-federated-client-v1", JSON.stringify(fields));
+  }
+
+  async function registerFederatedClient() {
+    setFlBusy("register"); setFlMessage("");
+    try {
+      const endpoint = flCoordinator.trim().replace(/\/$/, "");
+      if (!endpoint.startsWith("https://") && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(endpoint)) {
+        throw Error("Use an HTTPS coordinator URL for remote registration.");
+      }
+      const response = await apiFetch(`${endpoint}/federated/v1/register`, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ display_name: flDisplayName, invitation_key: flInvitation }),
+      }, 2);
+      const result = await response.json();
+      if (!response.ok) throw Error(result.detail || "Client registration failed.");
+      const localResponse = await apiFetch(`${API}/federated/v1/client/config`, {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ coordinator_url: endpoint, client_id: result.client_id, client_token: result.client_token }),
+      }, 1);
+      const localResult = await localResponse.json();
+      if (!localResponse.ok) throw Error(localResult.detail || "Could not securely save the client token on this computer.");
+      setFlClientId(result.client_id); setFlInvitation("");
+      saveFederatedClient({ coordinator_url: flCoordinator, display_name: flDisplayName,
+        client_id: result.client_id });
+      setFlMessage(`Registered as ${result.client_id}. Its client token is stored in this computer’s local EduGuard data folder and is not saved in browser storage.`);
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function startFederatedRound() {
+    setFlBusy("round"); setFlMessage("");
+    try {
+      const result = await federatedRequest("/round/start", "POST", { min_clients: flQuorum, timeout_seconds: 86400 });
+      setFlMessage(`Round ${result.round_id} opened for ${result.participants.length} registered clients.`);
+      const current = await federatedRequest("/status", "GET"); setFlLocalCoordinatorStatus(current); if (!flClientId) setFlStatus(current);
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function runFederatedLocalTraining() {
+    setFlBusy("training"); setFlMessage("");
+    try {
+      const result = await federatedRequest("/client/train", "POST", {
+        coordinator_url: flCoordinator, client_id: flClientId,
+      });
+      setFlTrainingState(result.state || "running");
+      setFlMessage(result.message || "Local federated training started.");
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function submitFederatedUpdate() {
+    setFlBusy("submit"); setFlMessage("");
+    try {
+      const result = await federatedRequest("/client/submit", "POST", {
+        coordinator_url: flCoordinator, client_id: flClientId,
+      });
+      setFlTrainingState(result.state || "complete");
+      setFlMessage(result.message || "Model update submitted.");
+      await refreshFederatedStatus();
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function aggregateFederatedRound() {
+    setFlBusy("aggregate"); setFlMessage("Evaluation runs on the coordinator using its validation set; the final test set stays reserved.");
+    try {
+      const result = await federatedRequest("/round/aggregate");
+      const pct = Math.round((result.candidate?.accuracy || 0) * 100);
+      setFlMessage(`Evaluation ${result.passed ? "passed" : "rejected"}: candidate accuracy ${pct}%.`);
+      const current = await federatedRequest("/status", "GET"); setFlLocalCoordinatorStatus(current); if (!flClientId) setFlStatus(current);
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function approveFederatedCandidate() {
+    setFlBusy("approve"); setFlMessage("");
+    try {
+      const result = await federatedRequest("/round/approve");
+      setFlMessage(`Global model v${result.model_version} approved. The coordinator’s classifier will use it; clients can synchronize when ready.`);
+      const current = await federatedRequest("/status", "GET"); setFlLocalCoordinatorStatus(current); if (!flClientId) setFlStatus(current);
+      setClassifierLoaded(false);
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function rejectFederatedCandidate() {
+    setFlBusy("reject"); setFlMessage("");
+    try {
+      const result = await federatedRequest("/round/reject", "POST", { reason: "Teacher declined promotion after review." });
+      setFlMessage(`Candidate for round ${result.round_id} was rejected by the teacher; the active global model was not changed.`);
+      const current = await federatedRequest("/status", "GET"); setFlLocalCoordinatorStatus(current); if (!flClientId) setFlStatus(current);
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function synchronizeFederatedModel() {
+    setFlBusy("sync"); setFlMessage("Downloading and checking the approved model on this computer…");
+    try {
+      const result = await federatedRequest("/client/sync", "POST", {
+        coordinator_url: flCoordinator, client_id: flClientId,
+      });
+      setFlMessage(`Synchronized approved global model v${result.model_version} and activated its local checkpoint.`);
+      setClassifierLoaded(false);
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+    finally { setFlBusy(""); }
+  }
+
+  async function refreshFederatedStatus() {
+    try {
+      const localStatus = await federatedRequest("/status", "GET");
+      setFlLocalCoordinatorStatus(localStatus);
+      if (flClientId && flCoordinator) {
+        const response = await apiFetch(`${API}/federated/v1/client/remote-status`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }, 1);
+        const result = await response.json();
+        if (!response.ok) throw Error(result.detail || "Could not read coordinator round status.");
+        setFlStatus(result);
+      } else {
+        setFlStatus(localStatus);
+      }
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+  }
+
+  const pollFederatedClientTraining = useCallback(async () => {
+    try {
+      const response = await apiFetch(`${API}/federated/v1/client/training`, { headers: { Authorization: `Bearer ${token}` } }, 1);
+      const result = await response.json();
+      if (!response.ok) throw Error(result.detail || "Could not read local federated training status.");
+      setFlTrainingState(result.state || "");
+      if (result.state === "running") setFlMessage(result.message || "Local federated training is running.");
+      else if (result.state === "update_ready") setFlMessage(`Update ready for round ${result.result?.round_id}: ${result.result?.examples} local examples, SHA-256 ${result.result?.update_sha256}. Review it, then submit when ready.`);
+      else if (result.state === "complete") setFlMessage(result.message || "Update submitted successfully.");
+      else if (result.state === "failed") setFlMessage(result.error || "Federated training failed.");
+    } catch (error) { setFlMessage(String(error).replace("Error: ", "")); }
+  }, [token]);
+
+  useEffect(() => {
+    void pollFederatedClientTraining();
+  }, [pollFederatedClientTraining]);
+
+  useEffect(() => {
+    if (flTrainingState !== "running") return;
+    const timer = window.setInterval(() => void pollFederatedClientTraining(), 2000);
+    void pollFederatedClientTraining();
+    return () => window.clearInterval(timer);
+  }, [flTrainingState, pollFederatedClientTraining]);
 
   useEffect(() => {
     if (!token) return;
@@ -310,34 +531,64 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     return () => { live = false; window.clearInterval(timer); };
   }, [localTraining?.state, token]);
 
-  async function loadBloomClassifier() {
+  const loadBloomClassifier = useCallback(async (showError = true): Promise<boolean> => {
+    if (classifierLoaded) return true;
+    if (classifierLoadPromise.current) return classifierLoadPromise.current;
     // Load silently in the background; do not replace or block the teacher UI.
     setClassifierFailed(false);
+    setClassifierLoading(true);
+    const request = (async () => {
+      try {
+        const response = await apiFetch(`${API}/models/load-bloom`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const result = await response.json();
+        if (!response.ok) throw Error(result.detail || "The teacher Bloom classifier could not be loaded.");
+        setClassifierLoaded(true);
+        return true;
+      } catch (e) {
+        // Background preload stays quiet; an explicit use or retry reports failures.
+        setClassifierFailed(true);
+        if (showError) setError(String(e).replace("Error: ", ""));
+        return false;
+      }
+    })();
+    classifierLoadPromise.current = request;
     try {
-      const response = await apiFetch(`${API}/models/load-bloom`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.detail || "The teacher Bloom classifier could not be loaded.");
-      setClassifierLoaded(true);
-    } catch (e) {
-      // Surface only failures so the teacher can retry; successful loading is silent.
-      setClassifierFailed(true);
-      setError(String(e).replace("Error: ", ""));
+      return await request;
+    } finally {
+      classifierLoadPromise.current = null;
+      setClassifierLoading(false);
     }
-  }
+  }, [classifierLoaded, token]);
 
-  // Load the classifier only when the teacher selects a tool that needs it.
+  // Warm teacher models as the workspace appears, without blocking the UI.
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    void (async () => {
+      if (!classifierLoaded) await loadBloomClassifier(false);
+      if (!live) return;
+      try {
+        await apiFetch(`${API}/models/load-retrieval`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch { /* Retrieval remains available through its normal lazy-load path. */ }
+    })();
+    return () => { live = false; };
+  }, [token, classifierLoaded, loadBloomClassifier]);
+
   // Q&A and summaries use the local language model directly.
   function selectTool(nextTool: ToolId) {
     setTool(nextTool);
-    const selected = TOOLS.find((candidate) => candidate.id === nextTool);
-    if (selected?.needsClassifier && !classifierLoaded) void loadBloomClassifier();
   }
 
   function clearOutputs() {
     setBloom(null);
+    setDocumentBloomResults([]);
+    setDocumentBloomTruncated(false);
     setConfirmLevel("");
     setLabelNote("");
     setMod(null);
@@ -439,7 +690,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
 
   async function run(action: Action, explicitTargetLevel?: string) {
     // Target rewrites no longer use classifier re-scoring, so they can run while the classifier loads.
-    const requiresClassifier = action === "classify" || action === "moderate" || action === "linguistic";
+    const requiresClassifier = action === "classify" || action === "moderate";
     if (!q.trim() || (requiresClassifier && !classifierLoaded)) return;
 
     clearOutputs();
@@ -451,6 +702,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
       "target-rewrite": "Rewriting to target level",
       qa: "Loading the local model and writing a reply",
       summary: "Preparing a local summary",
+      consult: "Consulting your material",
     } as const;
 
     const successMessages = {
@@ -460,6 +712,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
       "target-rewrite": "Question rewritten",
       qa: "Answered the question",
       summary: "Summarized the content",
+      consult: "Consult reply ready",
     } as const;
 
     const operation = createOperation();
@@ -469,8 +722,14 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     try {
       if (action === "classify") {
         const d = await req("/teacher/exam/classify", { question: q });
-        setBloom({ level: d.level, confidence: d.confidence });
-        setSuccess({ show: true, message: successMessages.classify, elapsed: operationElapsed });
+        if (d.document_classification && Array.isArray(d.items)) {
+          setDocumentBloomResults(d.items);
+          setDocumentBloomTruncated(!!d.truncated);
+          setSuccess({ show: true, message: `Classified ${d.items.length} question${d.items.length === 1 ? "" : "s"}`, elapsed: operationElapsed });
+        } else {
+          setBloom({ level: d.level, confidence: d.confidence });
+          setSuccess({ show: true, message: successMessages.classify, elapsed: operationElapsed });
+        }
       }
       if (action === "moderate") {
         const d = await req("/teacher/exam/moderate", { question: q });
@@ -505,6 +764,23 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
         const d = await req("/qa", { question: q, scope: "public", top_k: 4 });
         setAnswer(d.answer);
         setSuccess({ show: true, message: successMessages.qa, elapsed: operationElapsed });
+      }
+      if (action === "consult") {
+        const userMessage = q.trim();
+        const d = await req("/teacher/consult", {
+          question: userMessage,
+          scope: "public",
+          top_k: 6,
+          history: consultMessages.slice(-8).map(({ role, content }) => ({ role, content })),
+          knowledge_mode: consultKnowledgeMode,
+        });
+        const additions: ConsultMessage[] = [
+          { role: "user", content: userMessage },
+          { role: "assistant", content: d.answer, sources: d.sources ?? [] },
+        ];
+        setConsultMessages((previous) => [...previous, ...additions].slice(-8));
+        setQ("");
+        setSuccess({ show: true, message: successMessages.consult, elapsed: operationElapsed });
       }
       if (action === "summary") {
         const d = await req("/summarize", { question: q, scope: "public", top_k: 4 });
@@ -578,8 +854,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     }
   }
 
-  async function upload() {
-    if (!file) return;
+  async function upload(selectedFile: File) {
     const operation = createOperation();
     operationController.current = operation;
     setBusy("Uploading and indexing your file");
@@ -587,7 +862,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     setSuccess({ show: false, message: "", elapsed: 0 });
     try {
       const f = new FormData();
-      f.set("file", file);
+      f.set("file", selectedFile);
       f.set("scope", "public");
       f.set("content_type", "study_material");
       const r = await apiFetch(`${API}/documents/upload`, {
@@ -605,7 +880,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
         const detail = await r.json().then((d) => d?.detail).catch(() => null);
         throw Error(detail || "Upload failed. Supported files: PDF, TXT, MD, CSV, JPG and PNG.");
       }
-      setMaterials((m) => [...m, { id: crypto.randomUUID(), name: file.name }]);
+      setMaterials((m) => [...m, { id: crypto.randomUUID(), name: selectedFile.name }]);
       setFile(null);
       setSuccess({ show: true, message: "Indexing complete", elapsed: operationElapsed });
     } catch (e) {
@@ -624,10 +899,21 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
 
   const activeTool = TOOLS.find((t) => t.id === tool) ?? TOOLS[0];
   const waitingForClassifier = activeTool.needsClassifier && !classifierLoaded;
-  const canRun = !busy && !!q.trim() && !waitingForClassifier;
-  const primaryLabel = tool === "rewrite" ? `Rewrite to ${targetLevel}` : activeTool.label;
+  const canRun = !busy && !!q.trim();
+  const primaryLabel = classifierLoading && waitingForClassifier
+    ? "Loading Bloom classifier…"
+    : tool === "rewrite" ? `Rewrite to ${targetLevel}` : activeTool.label;
   const runActiveTool = () => {
-    if (canRun) void run(activeTool.action);
+    if (!canRun) return;
+    if (activeTool.needsClassifier && !classifierLoaded) {
+      setBusy("Loading Bloom classifier");
+      void loadBloomClassifier().then((loaded) => {
+        setBusy("");
+        if (loaded) void run(activeTool.action);
+      });
+      return;
+    }
+    void run(activeTool.action);
   };
   const onQuestionKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -637,7 +923,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   };
 
   const level = mod?.bloom_level || bloom?.level;
-  const hasResults = !!(level || mod || linguisticMod || targetRewrite?.rewritten || answer || summary);
+  const hasResults = !!(level || documentBloomResults.length || mod || linguisticMod || targetRewrite?.rewritten || answer || summary || consultMessages.length);
   const loadingHint =
     busy === "Classifying the question" || busy === "Preparing moderation guidance"
       ? "Reviewing the question against local Bloom guidance."
@@ -647,14 +933,16 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
     ? { cls: "ready", text: "Bloom classifier ready" }
     : classifierFailed
       ? { cls: "error", text: "Bloom classifier unavailable" }
-      : { cls: "", text: "Loading Bloom classifier…" };
+      : classifierLoading
+        ? { cls: "", text: "Loading Bloom classifier…" }
+        : { cls: "", text: "Bloom classifier will load in the background" };
 
   return (
     <main className="page-wrap fade-in teacher-workspace">
       <VideoHero
         eyebrow="Protected moderation studio"
         title={<>Question moderation,<br /><span>with academic intent intact.</span></>}
-        description="Check the Bloom level of a question, rewrite it to another level, improve its wording, summarize text or ask the local model. Everything runs on this computer."
+        description="Check and rewrite assessment questions, improve wording, summarize text, ask a question, or consult your uploaded material in a continuing conversation. Everything runs locally."
         actions={
           <>
             <button type="button" className="btn-primary" onClick={() => scrollToId("question-workspace", "teacher-input")}>
@@ -686,10 +974,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <div className="grid gap-3 content-start">
             <p className="step-label"><b>A</b>Upload a file</p>
-            <FilePicker file={file} onChange={setFile} disabled={!!busy} hint="PDF, TXT, MD, CSV, JPG or PNG" />
-            <button type="button" className="btn-secondary" disabled={!!busy || !file} onClick={upload}>
-              Add file
-            </button>
+            <FilePicker file={file} onChange={(selected) => { setFile(selected); if (selected) void upload(selected); }} disabled={!!busy} hint="PDF, TXT, MD, CSV, JPG or PNG" />
           </div>
           <div className="grid gap-3 content-start">
             <label htmlFor="teacher-material" className="step-label"><b>B</b>Or paste text</label>
@@ -716,6 +1001,85 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
         <button type="button" className="btn-quiet mt-4" disabled={!!busy} onClick={clearNotes}>
           Remove all material
         </button>
+      </details>
+
+      <details id="federated-learning" className="optional-panel glass-card mb-5 rounded-[26px] p-5 sm:p-7">
+        <summary>
+          <div>
+            <h2 className="section-title">Federated Bloom training <span className="optional-tag">Separate from Apply Training</span></h2>
+            <p className="section-copy">Join a coordinator round using this installation’s confirmed labels. Questions and labels stay here; only the LoRA model update is sent.</p>
+          </div>
+          <svg className="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+        </summary>
+        <div className="mt-5 grid gap-4">
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="grid gap-2"><span className="step-label">Coordinator HTTPS URL</span>
+              <input value={flCoordinator} onChange={(event) => setFlCoordinator(event.target.value)} placeholder="https://school-coordinator.example" autoComplete="url" />
+            </label>
+            <label className="grid gap-2"><span className="step-label">Client display name</span>
+              <input value={flDisplayName} onChange={(event) => setFlDisplayName(event.target.value)} placeholder="School or installation name" />
+            </label>
+          </div>
+          <label className="grid gap-2 md:max-w-xl"><span className="step-label">One-time invitation key</span>
+            <input type="password" value={flInvitation} onChange={(event) => setFlInvitation(event.target.value)} autoComplete="off" />
+          </label>
+          <div className="field-row flex-wrap">
+            <button type="button" className="btn-secondary" disabled={!!flBusy || !flCoordinator || !flDisplayName || !flInvitation}
+              onClick={() => void registerFederatedClient()}>{flBusy === "register" ? "Registering…" : "Register Client"}</button>
+            <span className="field-hint">{flClientId ? `This installation: ${flClientId}` : "Not registered on this coordinator"}</span>
+          </div>
+          {flClientId && (
+            <div className="field-row flex-wrap">
+              <button type="button" className="btn-primary" disabled={!!flBusy || !flClientId || !flCoordinator}
+                onClick={() => void runFederatedLocalTraining()}>{flBusy === "training" ? "Starting local training…" : "Start Federated Training"}</button>
+              {flTrainingState === "update_ready" && <button type="button" className="btn-primary" disabled={!!flBusy}
+                onClick={() => void submitFederatedUpdate()}>{flBusy === "submit" ? "Submitting…" : "Submit Model Update"}</button>}
+              <button type="button" className="btn-secondary" disabled={!!flBusy || !flClientId || !flCoordinator}
+                onClick={() => void synchronizeFederatedModel()}>{flBusy === "sync" ? "Synchronizing…" : "Synchronize Global Model"}</button>
+              <button type="button" className="btn-quiet" disabled={!!flBusy}
+                onClick={() => void pollFederatedClientTraining()}>Check Local Training Status</button>
+            </div>
+          )}
+          <div className="field-row flex-wrap">
+            <label className="field-row gap-2"><span className="step-label">Minimum clients for coordinator quorum</span>
+              <input type="number" min={2} max={1000} value={flQuorum} onChange={(event) => setFlQuorum(Math.max(2, Number(event.target.value) || 2))} className="w-24" />
+            </label>
+            <button type="button" className="btn-secondary"
+              disabled={!!flBusy || !flLocalCoordinatorStatus?.server_enabled || (flLocalCoordinatorStatus?.registered_clients ?? 0) < flQuorum}
+              onClick={() => void startFederatedRound()}>{flBusy === "round" ? "Opening round…" : "Start Federated Round (Coordinator)"}</button>
+            <button type="button" className="btn-secondary" disabled={!!flBusy || !flLocalCoordinatorStatus?.round?.quorum_reached || !["collecting", "ready", "timed_out"].includes(flLocalCoordinatorStatus?.round?.status)}
+              onClick={() => void aggregateFederatedRound()}>{flBusy === "aggregate" ? "Aggregating and evaluating…" : "Aggregate & Evaluate Round"}</button>
+            <button type="button" className="btn-primary" disabled={!!flBusy || flLocalCoordinatorStatus?.round?.status !== "awaiting_approval" || !flLocalCoordinatorStatus?.round?.evaluation?.passed}
+              onClick={() => void approveFederatedCandidate()}>{flBusy === "approve" ? "Approving…" : "Approve Global Model"}</button>
+            <button type="button" className="btn-quiet" disabled={!!flBusy || flLocalCoordinatorStatus?.round?.status !== "awaiting_approval" || !flLocalCoordinatorStatus?.round?.evaluation?.passed}
+              onClick={() => void rejectFederatedCandidate()}>{flBusy === "reject" ? "Rejecting…" : "Reject Candidate"}</button>
+            <button type="button" className="btn-quiet" disabled={!!flBusy || !flLocalCoordinatorStatus?.round?.update_count}
+              onClick={() => void federatedRequest("/round/rollback").then(() => setFlMessage("Previous approved global model restored.")).catch((error) => setFlMessage(String(error).replace("Error: ", "")))}>Roll Back</button>
+            <button type="button" className="btn-quiet" disabled={!!flBusy}
+              onClick={() => void refreshFederatedStatus()}>Check Round Status</button>
+          </div>
+          {flMessage && <p className="field-hint" role="status">{flMessage}</p>}
+          {flTrainingState === "running" && <p className="field-hint" role="status">Local CPU training is running. {flMessage}</p>}
+          {flStatus && (
+            <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white/60 p-4" aria-label="Federated round status">
+              <p className="eyebrow">{flClientId ? "Registered coordinator status" : "This coordinator status"}</p>
+              <div className="field-row flex-wrap"><strong>Global model v{flStatus.model_version ?? 0}</strong>
+                <span>Round {flStatus.round?.round_id ?? 0}: {flStatus.round?.status ?? "idle"}</span>
+                <span>Updates {flStatus.round?.update_count ?? 0} / quorum {flStatus.round?.min_clients ?? 2}</span>
+              </div>
+              <p className="field-hint">Clients: {flStatus.registered_clients ?? 0} registered · {flStatus.connected_clients ?? 0} recently connected · {flStatus.eligible_clients ?? 0} eligible · {flStatus.round?.participants?.length ?? 0} selected</p>
+              {(flStatus.clients?.length ?? 0) > 0 && <p className="field-hint">{flStatus.clients.map((client: Record<string, any>) => `${client.display_name} (${client.client_id}): ${client.revoked ? "revoked" : client.connected ? "connected" : "offline"}${client.eligible ? ", eligible" : ""}`).join(" · ")}</p>}
+              {flStatus.round?.participating_clients?.length > 0 && <p className="field-hint">Submitted updates: {flStatus.round.participating_clients.join(", ")}</p>}
+              {flStatus.round?.evaluation && <details><summary className="step-label">Evaluation results (accuracy, macro-F1, QWK, per-class)</summary><pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(flStatus.round.evaluation, null, 2)}</pre></details>}
+              <p className="field-hint">{flStatus.privacy_note || "Model updates can reveal information about training data. Federated learning does not guarantee privacy."}</p>
+              {!flStatus.server_enabled && <p className="field-hint">Coordinator registration is disabled. Set FL_REGISTRATION_KEY on the coordinator installation.</p>}
+            </div>
+          )}
+          {flClientId && flLocalCoordinatorStatus && <div className="grid gap-2 rounded-2xl border border-slate-200 bg-white/60 p-4">
+            <p className="eyebrow">This EduGuard installation’s coordinator</p>
+            <p className="field-hint">{flLocalCoordinatorStatus.server_enabled ? `Global model v${flLocalCoordinatorStatus.model_version ?? 0} · round ${flLocalCoordinatorStatus.round?.round_id ?? 0} (${flLocalCoordinatorStatus.round?.status ?? "idle"}) · ${flLocalCoordinatorStatus.registered_clients ?? 0} clients registered.` : "Coordinator actions above are disabled here. Configure FL_REGISTRATION_KEY on the installation that hosts the coordinator."}</p>
+          </div>}
+        </div>
       </details>
 
       <section id="question-workspace" className="teacher-console guided glass-card rounded-[26px] p-5 sm:p-7" aria-labelledby="tool-heading">
@@ -752,6 +1116,32 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
 
         <div id="tool-panel" role="tabpanel" aria-labelledby={`tab-${tool}`} className="tool-panel">
           <p className="tool-intro">{activeTool.intro}</p>
+
+          {tool === "consult" && (
+            <div className="mt-4 grid gap-3">
+              <label className="step-label" htmlFor="consult-source-mode">Answer sources</label>
+              <select id="consult-source-mode" value={consultKnowledgeMode}
+                onChange={(e) => setConsultKnowledgeMode(e.target.value as "material_only" | "material_and_general")}>
+                <option value="material_only">Uploaded material only</option>
+                <option value="material_and_general">Uploaded material plus general knowledge</option>
+              </select>
+              <p className="field-hint">When general knowledge is enabled, the model labels it separately from information found in your material.</p>
+              {consultMessages.length > 0 && (
+                <div className="grid gap-3 rounded-2xl border border-slate-200 p-4" aria-label="Consult conversation">
+                  {consultMessages.map((message, index) => (
+                    <article key={`${index}-${message.role}`} className="rounded-xl bg-white/70 p-3">
+                      <p className="eyebrow">{message.role === "user" ? "You" : "EduGuard"}</p>
+                      <AnswerContent content={message.content} className="teacher-answer mt-2" />
+                      {message.role === "assistant" && message.sources?.length ? (
+                        <p className="field-hint mt-2">Sources: {message.sources.map((source) => `${source.source || "Uploaded material"}${source.page ? `, p. ${source.page}` : ""}`).join(" · ")}</p>
+                      ) : null}
+                    </article>
+                  ))}
+                  <button type="button" className="btn-quiet justify-self-start" disabled={!!busy} onClick={() => setConsultMessages([])}>Clear conversation</button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label htmlFor="teacher-input" className="step-label"><b>2</b>{activeTool.inputLabel}</label>
@@ -791,7 +1181,7 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
           <div className="field-row">
             <span className="kbd-hint">
               {waitingForClassifier
-                ? "This tool becomes available when the Bloom classifier has loaded."
+                ? "The Bloom classifier loads on this computer when you run this tool."
                 : !q.trim()
                   ? `Enter ${tool === "summary" ? "some text" : "a question"} to continue.`
                   : <>Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run</>}
@@ -810,16 +1200,30 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
           </div>
         ) : (
           <div className="teacher-results">
+            {documentBloomResults.length > 0 && (
+              <article className="glass-card teacher-result-card rounded-[22px] p-5">
+                <p className="eyebrow">Bloom levels from the uploaded question paper</p>
+                <div className="mt-4 grid gap-3">
+                  {documentBloomResults.map((item, index) => (
+                    <section key={`${item.source}-${item.number}-${item.page ?? ""}-${index}`} className="rounded-xl border border-slate-200 bg-white/70 p-4">
+                      <div className="field-row">
+                        <strong>Question {item.number}{item.part ? `.${item.part}` : ""}</strong>
+                        <span className="teacher-level"><strong>{item.level}</strong></span>
+                      </div>
+                      <p className="teacher-answer mt-2">{item.question}</p>
+                      <p className="field-hint mt-2">{item.source}{item.page ? ` · page ${item.page}` : ""}</p>
+                    </section>
+                  ))}
+                </div>
+                <p className="field-hint mt-4">Review the extracted question text and predicted levels against the original PDF.</p>
+                {documentBloomTruncated && <p className="field-hint mt-2" role="status">This PDF contains more than 100 detected questions. Showing the first 100.</p>}
+              </article>
+            )}
             {level && (
               <article className="glass-card teacher-result-card rounded-[22px] p-5">
                 <p className="eyebrow">Bloom classification</p>
                 <div className="teacher-level">
                   <strong>{level}</strong>
-                  <span>
-                    {bloom
-                      ? `${Math.round(bloom.confidence * 100)}% confidence`
-                      : "Classified locally"}
-                  </span>
                 </div>
                 <p className="section-copy">
                   Is this right? Confirm it, or choose the correct level. Confirmed levels stay on this

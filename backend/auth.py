@@ -18,6 +18,9 @@ from .config import settings
 _AUTH_FILE = settings.data_dir.parent / "access_control.json"
 _AUTH_LOCK = threading.RLock()
 _PBKDF2_ROUNDS = 310_000
+# For the classroom demonstration, accept role-specific demo sessions without
+# configuring access codes. Set EDUGUARD_DEMO_MODE=false in the root .env to restore code auth.
+DEMO_MODE = settings.eduguard_demo_mode
 
 
 def _derive(value: str, salt: str) -> str:
@@ -171,6 +174,10 @@ def create_token(role: str, sid: str | None = None) -> str:
 
 
 def current_session(authorization: str | None = Header(default=None)) -> dict:
+    # Existing signed-session validation stays intact below for easy restoration.
+    if DEMO_MODE and authorization in {"Bearer demo-student", "Bearer demo-teacher"}:
+        role = authorization.removeprefix("Bearer demo-")
+        return {"role": role, "sid": f"demo-{role}", "exp": int(time.time()) + 60 * 60 * 24, "ver": 0}
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(401, "A valid local session is required.")
     try:

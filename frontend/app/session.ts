@@ -7,6 +7,11 @@ export const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 export type Role = "student" | "teacher";
 export type Session = { token: string; role: Role };
 
+// Demo mode bypasses local access codes for presentations. Set
+// NEXT_PUBLIC_EDUGUARD_DEMO_MODE=0 to restore the existing code-based flow.
+export const DEMO_MODE = process.env.NEXT_PUBLIC_EDUGUARD_DEMO_MODE !== "0";
+export const demoToken = (role: Role) => `demo-${role}`;
+
 const KEY = "eduguard.session";
 const EVENT = "eduguard-session";
 

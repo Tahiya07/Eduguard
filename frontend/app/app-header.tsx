@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { clearSession, useSession } from "./session";
+import { clearSession, DEMO_MODE, useSession } from "./session";
 
 const links = [
   { href: "/", label: "Home" },
   { href: "/student", label: "Student" },
   { href: "/teacher", label: "Teacher" },
-  { href: "/access", label: "Access codes" },
 ];
 
 export default function AppHeader() {
@@ -67,7 +66,7 @@ export default function AppHeader() {
                 {link.label}
               </Link>
             ))}
-            {session && (
+            {session && !DEMO_MODE && (
               <button type="button" className="floating-nav-link nav-pill-signout" onClick={signOut}>
                 Sign out
               </button>
@@ -116,7 +115,7 @@ export default function AppHeader() {
                 <span aria-hidden="true">›</span>
               </Link>
             ))}
-            {session && (
+            {session && !DEMO_MODE && (
               <button type="button" onClick={signOut} className="mobile-nav-link">
                 <span>Sign out</span>
                 <span aria-hidden="true">›</span>

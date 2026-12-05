@@ -29,6 +29,31 @@ class Section:
     text: str
 
 
+_INCOMPLETE_HEADING_ENDINGS = {
+    "a", "an", "and", "as", "at", "be", "by", "for", "from", "in", "into", "is", "of", "on",
+    "or", "the", "their", "to", "was", "were", "with", "vs", "versus",
+}
+
+
+def _summary_heading(value: Any) -> Optional[str]:
+    """Discard obvious PDF line fragments before exposing source labels in a summary."""
+    heading = re.sub(r"\s+", " ", str(value or "")).strip(" \t:#")
+    if not heading:
+        return None
+    # PDF extraction can mistake body lines or slide captions for headings.
+    heading = re.sub(r"\s+[-–—]\s+(?:required|continued|continued on next page)$", "", heading, flags=re.I)
+    words = heading.split()
+    if (len(words) > 8 or len(heading) > 80 or re.search(r"[,;!?]", heading)
+            or re.search(r"\b(?:e\.g\.?|i\.e\.?)\b", heading, re.I)
+            or len(words[-1].strip(".)").lower()) == 0
+            or words[-1].strip(".)").lower() in _INCOMPLETE_HEADING_ENDINGS
+            or re.match(r"(?i)^(?:users?|students?|people)\s+(?:can|may|will|should)\b", heading)
+            or re.match(r"(?i)^(?:introduction|overview|intro)\s+to\s+\w+$", heading)
+            or (heading.count("/") >= 2)):
+        return None
+    return heading
+
+
 def _ordered(chunks: Sequence[Any]) -> list[Any]:
     return sorted(chunks, key=lambda c: (str(getattr(c, "source", "")), str(getattr(c, "document_id", "") or ""),
                                          int(getattr(c, "page", 0) or 0),
@@ -57,7 +82,7 @@ def sections_from_chunks(chunks: Sequence[Any]) -> list[Section]:
         text = _strip_overlap(last_text, text) if last_text and document == last_document else text
         last_text = str(getattr(c, "text", "") or "")
         last_document = document
-        heading = (getattr(c, "topic", None) or None)
+        heading = _summary_heading(getattr(c, "topic", None))
         if sections and sections[-1].heading == heading:
             sections[-1].text += "\n" + text
         else:

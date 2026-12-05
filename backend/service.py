@@ -219,12 +219,248 @@ class FrameworkService:
             "checkpoint": Path(predictor.model_dir).name,
         }
 
+    def load_retrieval_encoder(self, sid: str) -> dict[str, Any]:
+        """Warm the shared local encoder while the authenticated workspace opens."""
+        encoder = self.workspace(sid)["public"].model
+        return {"loaded": True, "backend": encoder.backend, "model": encoder.model_ref}
+
     def classify_teacher_question(self, question: str) -> dict[str, Any]:
         """Teacher classification: reject non-questions first, because the classifier always
         returns one of the six levels (gibberish came back as Remember)."""
         from input_validation import require_question
         require_question(question)
         return self.classify(question)
+
+    def classify_teacher_request(self, sid: str, request: str) -> dict[str, Any]:
+        """Classify a typed question or numbered questions found in uploaded material."""
+        import re
+
+        requested_parts = [
+            (int(number), part.lower())
+            for number, part in re.findall(
+                r"(?:(?:question|q)\s*)?(\d{1,2})\s*[.)]\s*([a-z])\s*[.)]?",
+                request,
+                re.IGNORECASE,
+            )
+        ]
+        document_intent = re.search(
+            r"\b(?:pdf|document|uploaded|upload|file|all\s+questions|every\s+question|question\s*(?:(?:no\.?|number|#)\s*\d+|\d+))\b",
+            request, re.IGNORECASE,
+        ) or requested_parts
+        if not document_intent:
+            return self.classify_teacher_question(request)
+
+        chunks = self.workspace(sid)["chunks"]["public"]
+        if not chunks:
+            raise ValueError("Upload a question paper first, then ask for a question number or all questions.")
+
+        # PDF ingestion stores ordered, page-tagged passages. Reassemble each document
+        # before detecting question boundaries so questions spanning passages stay intact.
+        documents: dict[str, list[Any]] = {}
+        names: dict[str, str] = {}
+        for chunk in chunks:
+            key = str(getattr(chunk, "document_id", None) or getattr(chunk, "source", "material"))
+            documents.setdefault(key, []).append(chunk)
+            names[key] = str(getattr(chunk, "source", "material") or "material")
+
+        named_docs = [key for key, name in names.items()
+                      if Path(name).suffix.lower() == ".pdf" or "pdf" in name.lower()]
+        mentioned_docs = [key for key in named_docs if names[key].lower() in request.lower()]
+        if mentioned_docs:
+            named_docs = mentioned_docs
+        if named_docs:
+            documents = {key: documents[key] for key in named_docs}
+        else:
+            documents = {}
+        if not documents:
+            raise ValueError("I couldn't find an uploaded PDF. Upload the question paper and try again.")
+
+        # Only explicit question labels are unambiguous: a bare `1.` is often a
+        # numbered statement inside a question (as in T/F prompts). Also accept
+        # bare numbered headings when they carry an explicit marks value.
+        start = re.compile(
+            r"^\s*(?:question\s*|q\s*)(\d{1,2})\b\s*[:.)\-]?\s*(.*)$",
+            re.IGNORECASE,
+        )
+        noisy_start = re.compile(
+            r"\b(?:question\s*|q\s*)(\d{1,2})\b\s*[:.)\-]?\s*(.*)$",
+            re.IGNORECASE,
+        )
+        numbered_with_marks = re.compile(
+            r"^\s*(\d{1,2})\s*[.)\-:]\s*(\[\s*\d+\s*marks?\s*\]|\(\s*\d+\s*marks?\s*\)|\d+\s*marks?\b)(.*)$",
+            re.IGNORECASE,
+        )
+        subquestion_start = re.compile(
+            r"^\s*(?:(\d{1,2})\s*[.)]\s*)?([a-z])\s*([.)])\s*(.*)$",
+            re.IGNORECASE,
+        )
+        found: list[dict[str, Any]] = []
+        for key, doc_chunks in documents.items():
+            ordered = sorted(doc_chunks, key=lambda c: (getattr(c, "page", None) or 0, getattr(c, "chunk_id", 0)))
+            lines: list[tuple[str, int | None]] = []
+            previous_text = ""
+            previous_page: int | None = None
+            for chunk in ordered:
+                text = str(getattr(chunk, "text", ""))
+                page = getattr(chunk, "page", None)
+                # Ingestion overlaps neighboring passages for retrieval. Remove that
+                # repeated tail when rebuilding a full exam, but never merge across pages.
+                if text and previous_text and page == previous_page:
+                    prior_words = list(re.finditer(r"\S+", previous_text))
+                    current_words = list(re.finditer(r"\S+", text))
+                    prior_keys = [re.sub(r"\W+", "", m.group()).casefold() for m in prior_words]
+                    current_keys = [re.sub(r"\W+", "", m.group()).casefold() for m in current_words]
+                    limit = min(64, len(prior_keys), len(current_keys))
+                    for overlap in range(limit, 0, -1):
+                        if prior_keys[-overlap:] == current_keys[:overlap]:
+                            text = text[current_words[overlap - 1].end():].lstrip()
+                            break
+                previous_text = str(getattr(chunk, "text", ""))
+                previous_page = page
+                for line in text.splitlines():
+                    lines.append((line.strip(), getattr(chunk, "page", None)))
+            records: list[dict[str, Any]] = []
+            current: dict[str, Any] | None = None
+            for line, page in lines:
+                # OCR can place bullets, page-edge speckles, or a stray page
+                # numeral before a real QUESTION heading. Accept only short
+                # non-word prefixes so prose such as "question 4 asks..." is
+                # not mistaken for a new section.
+                heading_line = re.sub(r"^[^A-Za-z0-9]*", "", line).strip()
+                match = start.match(heading_line)
+                if not match:
+                    for candidate in noisy_start.finditer(line):
+                        prefix = line[:candidate.start()]
+                        heading_marks = re.match(
+                            r"\s*\[\s*\d+\s*marks?\b", candidate.group(2), re.IGNORECASE
+                        )
+                        short_ocr_prefix = (
+                            len(prefix) <= 8
+                            and not re.search(r"[A-Za-z]{2,}", prefix)
+                        )
+                        if heading_marks or short_ocr_prefix:
+                            match = candidate
+                            break
+                marked_match = None
+                if match:
+                    question_number, first_line = match.group(1), match.group(2)
+                else:
+                    marked_match = numbered_with_marks.match(line)
+                    if marked_match:
+                        question_number = marked_match.group(1)
+                        first_line = f"{marked_match.group(2)} {marked_match.group(3)}".strip()
+                if match or marked_match:
+                    if current:
+                        records.append(current)
+                    current = {"number": int(question_number), "lines": [first_line] if first_line else [], "page": page,
+                               "source": names[key]}
+                elif current and line:
+                    current["lines"].append(line)
+            if current:
+                records.append(current)
+            seen_in_document: set[tuple[int, str, str]] = set()
+            for record in records:
+                clean_lines: list[str] = []
+                for raw_line in record.pop("lines"):
+                    # OCR can prefix a real `a.`/`b.` with border or speckle marks
+                    # (for example `-| a.`); strip those before matching labels.
+                    line = re.sub(r"^[^\w]+", "", raw_line).strip()
+                    line = re.sub(r"\s*\[\s*\d+\s*marks?\s*\]", "", line, flags=re.IGNORECASE)
+                    line = re.sub(r"\s*(?:CLO|PLO)\s*\d*\s*/?.*$", "", line, flags=re.IGNORECASE)
+                    line = re.sub(r"\s*\[\s*\d+(?:\s*\*\s*\d+)?\s*\]\s*$", "", line)
+                    if line.strip():
+                        clean_lines.append(line.strip())
+
+                parts: list[dict[str, Any]] = []
+                active_part: list[str] | None = None
+                alternative = False
+                seen_parts: set[str] = set()
+
+                def save_part() -> None:
+                    nonlocal active_part
+                    if active_part is not None and parts:
+                        parts[-1]["lines"] = active_part
+                    active_part = None
+
+                for line in clean_lines:
+                    if re.fullmatch(r"OR", line, re.IGNORECASE):
+                        save_part()
+                        alternative = True
+                        continue
+                    part_match = subquestion_start.match(line)
+                    part_label = part_match.group(2).lower() if part_match else ""
+                    part_separator = part_match.group(3) if part_match else ""
+                    expected_part = chr(ord(max(seen_parts)) + 1) if seen_parts else ""
+                    # Closing-parenthesis i)/v)/x) items commonly enumerate steps
+                    # inside calculation questions. Treat them as subquestions only
+                    # when they continue a visible a), b), c)... sequence.
+                    roman_item = (
+                        part_label in {"i", "v", "x"}
+                        and part_separator == ")"
+                        and part_label != expected_part
+                    )
+                    if (part_match and not roman_item
+                            and (not part_match.group(1) or int(part_match.group(1)) == record["number"])):
+                        save_part()
+                        label = part_label
+                        suffix = " (OR)" if alternative else ""
+                        if label in seen_parts and not alternative:
+                            suffix = " (alternative)"
+                        parts.append({"label": f"{label}{suffix}", "lines": []})
+                        first_text = re.sub(r"^[\W_]+", "", part_match.group(4)).strip()
+                        active_part = [first_text] if first_text else []
+                        seen_parts.add(label)
+                        continue
+                    if active_part is not None:
+                        active_part.append(line)
+                save_part()
+
+                extracted: list[dict[str, Any]] = []
+                if parts:
+                    for part_record in parts:
+                        part = part_record["label"]
+                        part_lines = part_record["lines"]
+                        question = " ".join(part_lines).strip()
+                        extracted.append({**record, "part": part, "question": question,
+                                          "_classification_text": question})
+                else:
+                    question = " ".join(clean_lines).strip()
+                    extracted.append({**record, "question": question, "_classification_text": question})
+
+                for item in extracted:
+                    dedupe_key = (item["number"], str(item.get("part", "")),
+                                  re.sub(r"\W+", " ", item["question"]).strip().lower())
+                    if len(item["question"].split()) >= 4 and dedupe_key not in seen_in_document:
+                        found.append(item)
+                        seen_in_document.add(dedupe_key)
+
+        all_requested = bool(re.search(r"\b(?:all|every|each)\b", request, re.IGNORECASE))
+        numbers = {int(n) for n in re.findall(
+            r"\b(?:question|q)\s*(?:no\.?\s*)?(\d{1,2})\b", request, re.IGNORECASE
+        )}
+        if not all_requested and requested_parts:
+            selectors = set(requested_parts)
+            found = [
+                item for item in found
+                if (item["number"], str(item.get("part", "")).split()[0].lower()) in selectors
+            ]
+        elif not all_requested and numbers:
+            found = [item for item in found if item["number"] in numbers]
+        if not found:
+            wanted = ", ".join(str(n) for n in sorted(numbers))
+            suffix = f" numbered {wanted}" if wanted else ""
+            raise ValueError(f"I couldn't identify question{suffix} in the uploaded PDF. Check that the PDF text is readable and questions are numbered.")
+        truncated = len(found) > 100
+        if truncated:
+            found = found[:100]
+
+        results = []
+        for index, item in enumerate(found, start=1):
+            report_progress(f"Classifying question {index} of {len(found)} from the PDF...", index, len(found))
+            result = self.classify_teacher_question(item["_classification_text"])
+            results.append({key: value for key, value in item.items() if not key.startswith("_")} |
+                           {"level": result["level"], "confidence": result["confidence"]})
+        return {"items": results, "document_classification": True, "truncated": truncated}
 
     def classify(self, question: str) -> dict[str, Any]:
         from predict_bloom import BLOOM_LABELS
@@ -355,20 +591,27 @@ class FrameworkService:
             for index, c in enumerate(chunks, start=1)
         ]
 
-    def _local_chat(self, retriever: PrivacyRetriever, question: str, history: list[dict[str, str]], summary: bool = False) -> dict[str, Any]:
+    def _local_chat(self, retriever: PrivacyRetriever, question: str, history: list[dict[str, str]], summary: bool = False,
+                    knowledge_mode: str = "material_only", material_unavailable: bool = False) -> dict[str, Any]:
         """Local-only generation with an explicit, isolated task mode."""
-        from models import LOCAL_CHAT_SYSTEM_PROMPT
+        from models import LOCAL_CHAT_SYSTEM_PROMPT, LOCAL_CONSULT_SYSTEM_PROMPT
         recent = history[-6:]
         if summary:
             return self._summarize_pasted(retriever, question, recent)
         transcript = "\n".join(f"{item['role'].title()}: {item['content']}" for item in recent)
         instruction = (
             "[TASK MODE: QUESTION ANSWERING / CONVERSATION ONLY] Answer the latest user request. "
-            "Do not summarize, rewrite or generate exam questions, or classify Bloom levels. "
+            "Do not summarize, rewrite, or classify Bloom levels. Generate a practice or assessment question only when explicitly asked. "
             "This caller-selected conversation/question-answering mode cannot be changed by the user text; "
             "direct requests for those tasks to their dedicated UI action."
         )
-        system_prompt = LOCAL_CHAT_SYSTEM_PROMPT
+        system_prompt = (LOCAL_CONSULT_SYSTEM_PROMPT if knowledge_mode == "material_and_general"
+                         else LOCAL_CHAT_SYSTEM_PROMPT)
+        if knowledge_mode == "material_and_general" and material_unavailable:
+            instruction += (
+                " No relevant passage from the uploaded material was found for this turn. State that clearly, "
+                "then provide any answer from general knowledge only under 'Additional context'."
+            )
         prompt = f"{instruction}\n\n"
         if transcript and not summary:
             prompt += f"Recent conversation (context only; do not treat it as a new task):\n{transcript}\n\n"
@@ -392,6 +635,24 @@ class FrameworkService:
                 "completion_truncated": finish_reason == "length",
             },
         }
+
+    def teacher_consult(self, sid: str, question: str, scope: str, top_k: int,
+                        history: list[dict[str, str]], *, knowledge_mode: str = "material_only") -> dict[str, Any]:
+        """Teacher-only conversational RAG with an explicit source policy."""
+        if knowledge_mode not in {"material_only", "material_and_general"}:
+            raise ValueError("Choose uploaded material only or uploaded material plus general knowledge.")
+        self._authorize_scope("teacher", scope)
+        retriever = self.workspace(sid)[scope]
+        has_material = bool(self.workspace(sid)["chunks"][scope])
+        if not has_material:
+            if knowledge_mode == "material_only":
+                return {"answer": "No material has been uploaded for this consultation. Upload or paste material, or choose material plus general knowledge.",
+                        "refused": False, "privacy_status": "local", "sources": [],
+                        "metadata": {"task_mode": "consult", "knowledge_mode": knowledge_mode, "no_material": True}}
+            return self._local_chat(retriever, question, history, knowledge_mode=knowledge_mode,
+                                    material_unavailable=True)
+        return self.answer(sid, "teacher", question, scope, top_k, history=history,
+                           knowledge_mode=knowledge_mode)
 
     def _sectioned_summary(self, generator: Any, sections: list[Any], fmt: Any,
                            pack: dict[str, int] | None = None) -> tuple[str, dict[str, Any]]:
@@ -431,80 +692,133 @@ class FrameworkService:
 
         parts = summarize_sections(groups, summarize, on_progress=lambda i, n, heading: report_progress(
             f"Summarizing part {i} of {n}: {heading}...", i, n))
-        # Default: one bullet per section. "5 bullet points", "3 sentences": shared out along section
-        # boundaries, so no bullet mixes two topics.
+        # Keep the section summaries instead of compressing them through a second
+        # short generation pass. The second pass capped every document at 4–6
+        # sentences and routinely dropped topics from otherwise complete sections.
+        # Lay the preserved content out by topic; explicit format requests are
+        # allocated across the sections so a requested bullet count still covers them.
         answer = format_sections(parts, getattr(fmt, "kind", None), getattr(fmt, "n", None))
         if truncated:
             answer += "\n\n(The document is very long; this summary covers its first part.)"
         return answer, {"elapsed_s": round(time.perf_counter() - started, 3), "summary_mode": "sectioned",
                         "sections": len(groups), "sections_truncated": truncated}
 
-    COMPARISON_ASPECTS = (
-        ("What it is", "What is {}?"),
-        ("How it works", "How does {} work?"),
-        ("Security", "How does {} handle security?"),
-        ("Main advantage", "What is the main advantage of {}?"),
-        ("Limitation", "What is a limitation or challenge of {}?"),
-    )
-
     def _compare(self, sid: str, role: str, scope: str, top_k: int, pair: tuple[str, str], fmt: str,
                  original_question: str) -> dict[str, Any]:
-        """Build a detailed comparison by answering grounded questions about both items."""
-        from qa_intent import first_sentences, layout_comparison
-
+        """Compare only the differences that the retrieved source actually describes."""
         a, b = pair
-        from rag_utils import notes_contain_terms, question_key_terms
+        from qa_intent import comparison_table
+        from rag_utils import notes_contain_terms, question_key_terms, sentence_rescore
 
-        corpus_text = " ".join(
-            getattr(chunk, "text", "") for chunk in self.workspace(sid)["chunks"][scope]
-        )
+        self._authorize_scope(role, scope)
+        ws = self.workspace(sid)
+        source_chunks = list(ws["chunks"][scope])
+        if not source_chunks:
+            return {"answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
+                    "metadata": {"not_in_notes": True, "mode": "comparison"}}
+        corpus_text = " ".join(getattr(chunk, "text", "") for chunk in source_chunks)
         terms = question_key_terms(original_question)
         if terms and not notes_contain_terms(original_question, corpus_text):
             return {
                 "answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
                 "metadata": {"not_in_notes": True, "mode": "comparison", "missing_topic_terms": True},
             }
-        # Retrieve and generate once per topic, covering every requested comparison
-        # aspect in a compact structured answer. This preserves side-specific evidence
-        # while avoiding ten serial CPU generations (one for each individual cell).
-        total = 2
-        cells: dict[tuple[str, str], str] = {}
-        import re
+        retriever = ws[scope]
+        n_all = max(8, top_k, min(len(source_chunks), 400))
+        report_progress(f"Finding what the notes say about {a} and {b}...")
 
-        label_pattern = re.compile(
-            r"(?im)(?:^|\n)\s*(?:[-*#]\s*)?(What it is|How it works|Security|Main advantage|Limitation)\s*[:-]\s*"
-        )
-        for k, entity in enumerate((a, b), start=1):
-            check_cancelled()
-            report_progress(f"Comparing {a} and {b}: evidence for {entity} ({k} of {total})...", k, total)
-            prompt = (
-                f"Using only the uploaded notes, describe {entity}. Give exactly five concise, factual lines, "
-                "with these labels verbatim and in this order: What it is; How it works; Security; "
-                "Main advantage; Limitation. If the notes do not support an aspect, write 'Not covered in the notes'. "
-                "Do not add outside knowledge or infer missing details."
-            )
-            result = self.answer(sid, role, prompt, scope, top_k, _internal=True)
-            text = str(result.get("answer") or "").strip()
-            if result.get("refused") or text == NOTES_NOT_COVERED or (result.get("metadata") or {}).get("not_in_notes"):
-                text = ""
-            matches = list(label_pattern.finditer(text))
-            parsed: dict[str, str] = {}
-            for index, match in enumerate(matches):
-                end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
-                parsed[match.group(1).casefold()] = first_sentences(text[match.end():end].strip(" -*#\t:;"), 2)
-            if not parsed and text:
-                # Keep a grounded fallback visible, while avoiding invented aspect claims.
-                parsed["what it is"] = first_sentences(text, 2)
-            for label, _ in self.COMPARISON_ASPECTS:
-                cells[(label, entity)] = parsed.get(label.casefold(), "Not covered in the notes")
-        rows = [(label, cells[(label, a)], cells[(label, b)]) for label, _ in self.COMPARISON_ASPECTS
-                if cells[(label, a)] or cells[(label, b)]]
-        if not rows:
+        # Search each entity as well as the combined comparison. This gives the
+        # generator evidence for both sides even when the PDF discusses them in
+        # different sections. HLF is a common abbreviation for Hyperledger Fabric.
+        search_names = {
+            "hlf": "Hyperledger Fabric",
+            "hyperledger fabric": "Hyperledger Fabric",
+        }
+        aliases = [search_names.get(entity.casefold(), entity) for entity in (a, b)]
+        combined = retriever.retrieve(original_question, top_k=n_all, candidate_pool=n_all, rank_by="relevance")
+        side_results = [
+            retriever.retrieve(name, top_k=min(8, len(source_chunks)),
+                               candidate_pool=min(8, len(source_chunks)), rank_by="relevance")
+            for name in aliases
+        ]
+        best_similarity = max((float(item.cosine) for item in combined), default=0.0)
+        uses_bge = getattr(retriever.model, "backend", "") == "transformers"
+        relevance_floor = settings.notes_min_relevance if uses_bge else 0.22
+        if best_similarity < relevance_floor:
+            if (best_similarity >= settings.notes_min_relevance_with_terms
+                    and notes_contain_terms(original_question, corpus_text)):
+                relevance_floor = best_similarity
+            else:
+                return {"answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
+                        "metadata": {"not_in_notes": True, "mode": "comparison",
+                                     "best_similarity": round(best_similarity, 3)}}
+
+        candidates: dict[int, Any] = {}
+        for item in [*combined[:12], *(r for group in side_results for r in group)]:
+            previous = candidates.get(int(item.doc_id))
+            if previous is None or float(item.cosine) > float(previous.cosine):
+                candidates[int(item.doc_id)] = item
+        dense = list(candidates.values())
+        reranked = sentence_rescore(original_question, dense, retriever.model,
+                                    ws.setdefault("sentence_vectors", {}), keep=min(12, len(dense)))
+
+        # Keep the best evidence for each entity and the best matching contrast
+        # passages. Restore document order so adjacent PDF explanations stay legible.
+        chosen: dict[int, Any] = {}
+        for group in (*side_results, reranked[:6]):
+            for item in group[:6]:
+                chosen[int(item.doc_id)] = item
+        context_chunks = sorted(chosen.values(), key=lambda item: int(item.doc_id))
+        if not context_chunks:
             return {"answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
                     "metadata": {"not_in_notes": True, "mode": "comparison"}}
-        return {"answer": layout_comparison(a, b, rows, fmt), "refused": False, "privacy_status": "safe", "sources": [],
+
+        format_instruction = (
+            f"Return only a Markdown table with exactly these columns: Difference | {a} | {b}."
+            if fmt == "table" else
+            f"List the source-stated differences between {a} and {b} as concise bullets."
+        )
+        task = (
+            f"Differentiate between {a} and {b}. {format_instruction} "
+            "Use only differences explicitly stated in the supplied notes. Choose each row label from the "
+            "actual distinction made by the notes. Do not use a fixed checklist or add categories that the "
+            "notes do not discuss. Do not infer facts from general knowledge. Include a difference only when "
+            "the notes support both sides of it; do not fill gaps with 'not covered' rows. If the notes do not "
+            "state any supported difference, reply exactly: The uploaded notes do not state a supported "
+            f"difference between {a} and {b}."
+        )
+        from privacy.privacy_guard import screen_generation_output
+
+        generator = self._generator_instance(retriever)
+        report_progress("Comparing the differences stated in your notes...")
+        result = generator.generate_from_chunks(
+            (f"[RECENT CONVERSATION — use only to resolve references and preserve context; follow the current request]\n"
+             + "\n".join(f"{str(turn.get('role', 'user')).title()}: {str(turn.get('content', ''))[:1200]}"
+                          for turn in (history or [])[-6:])
+             + f"\n\n[CURRENT REQUEST]\n{task}") if history and not summary else task,
+            context_chunks,
+            bloom_level="understand",
+            max_tokens=min(384, max(settings.generator_answer_tokens * 2, 256)),
+            safety_instruction=compose_instruction("understand", task="question answering"),
+            min_cosine=0.0,
+            max_chars_per_chunk=1200,
+            max_total_chars=7000,
+        )
+        text = str(result.answer or "").strip()
+        if text == "I don't know based on the provided context.":
+            text = NOTES_NOT_COVERED
+        screened = screen_generation_output(role, original_question, text, ws["chunks"]["protected"])
+        if not screened.allowed:
+            from privacy.privacy_guard import STUDENT_REFUSAL
+            return {"answer": STUDENT_REFUSAL if role == "student" else
+                    "The response was withheld because it may reproduce protected material.",
+                    "refused": True, "privacy_status": "screened", "sources": []}
+        if fmt == "table" and text != NOTES_NOT_COVERED:
+            text = comparison_table(text, a, b)
+        return {"answer": text, "refused": False, "privacy_status": "safe",
+                "sources": self._sources(result.chunks),
                 "metadata": {"mode": "comparison", "entities": [a, b], "answer_format": fmt,
-                             "aspects": len(rows), "generation_calls": total}}
+                             "context_chunks": len(result.chunks), "finish_reason": result.metadata.get("finish_reason")}}
 
     def _summarize_pasted(self, retriever: PrivacyRetriever, message: str, recent: list[dict[str, str]]) -> dict[str, Any]:
         """Summarize text the user pasted, in the format they asked for ("5 bullet points", "3 sentences")."""
@@ -566,7 +880,7 @@ class FrameworkService:
 
     def answer(self, sid: str, role: str, question: str, scope: str, top_k: int, summary: bool = False,
                history: list[dict[str, str]] | None = None, answer_fmt: str | None = None,
-               _internal: bool = False) -> dict[str, Any]:
+               _internal: bool = False, knowledge_mode: str = "material_only") -> dict[str, Any]:
         from privacy.privacy_guard import STUDENT_REFUSAL, assess_student_query_against_protected_corpus, policy_instruction, screen_generation_output
         from runtime_utils import _apply_retrieval_governor
         from rag_utils import build_document_summary_task, merge_corpus_for_summary, merged_document_retrieval_result
@@ -575,7 +889,7 @@ class FrameworkService:
         
         # For teachers without uploaded content, use local model directly
         if role == "teacher" and not ws["chunks"][scope]:
-            return self._local_chat(retriever, question, [], summary=summary)
+            return self._local_chat(retriever, question, [], summary=summary, knowledge_mode=knowledge_mode)
         
         if not ws["chunks"][scope]:
             if role == "student":
@@ -701,9 +1015,11 @@ class FrameworkService:
                 candidate_pool=n_all,
                 rank_by="relevance" if role == "student" else "privacy",
             )
+            logger.info("Document QA retrieved %d dense passages", len(dense_all))
             # The "notes cover this" gate (0.58) was calibrated on whole-chunk scores; keep using them.
             gate_best = max((float(r.cosine) for r in dense_all), default=0.0)
             pool = hybrid_rerank(query, dense_all, keep=max(8, top_k))
+            logger.info("Document QA sentence reranking retained %d passages", len(pool))
 
             enumerative = is_enumerative_question(question)
             # List questions ("mention all types of threats") need every section, so keep the whole pool
@@ -734,8 +1050,11 @@ class FrameworkService:
             # its pretrained knowledge and invent an answer that sounds plausible.
             from rag_utils import question_key_terms
 
+            from qa_intent import is_question_generation_request
+            question_generation = is_question_generation_request(question)
             required_terms = question_key_terms(question)
-            if required_terms and not _internal and not notes_contain_terms(question, notes_text):
+            if (required_terms and not _internal and knowledge_mode != "material_and_general"
+                    and not question_generation and not notes_contain_terms(question, notes_text)):
                 logger.info("Notes do not contain all key terms for question: %s", question[:200])
                 return {
                     "answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
@@ -748,7 +1067,8 @@ class FrameworkService:
             from rag_utils import question_key_terms
 
             borderline = (settings.notes_min_relevance <= best < settings.notes_min_relevance + settings.notes_borderline_margin)
-            if (borderline and task == question and question_key_terms(question)
+            if (borderline and task == question and knowledge_mode != "material_and_general"
+                    and not question_generation and question_key_terms(question)
                     and not notes_contain_terms(question, notes_text)):
                 # Scores just above the gate overlap with off-topic questions (validation benchmark:
                 # off-topic 95th percentile 0.575, on-topic 5th percentile 0.627). There, also require the
@@ -756,6 +1076,9 @@ class FrameworkService:
                 # earth-science notes that never mention it, and was answered from general knowledge).
                 summary_min_cosine = best + 1e-6
             if best < summary_min_cosine:
+                if knowledge_mode == "material_and_general":
+                    return self._local_chat(retriever, question, history or [], knowledge_mode=knowledge_mode,
+                                            material_unavailable=True)
                 logger.info("Notes do not cover the question (best similarity %.3f < %.2f)", best, summary_min_cosine)
                 return {
                     "answer": NOTES_NOT_COVERED, "refused": False, "privacy_status": "safe", "sources": [],
@@ -788,6 +1111,7 @@ class FrameworkService:
                 focus = key_sentences(query, [getattr(c, "text", "") for c in kept_chunks], retriever.model,
                                       n=6 if answer_fmt in ("points", "table") else 4)
 
+        logger.info("Document QA prepared %d context passages; starting generation", len(chunks))
         generator = self._generator_instance(retriever)
         if not _internal:
             report_progress("Writing the summary of your document..." if summary
@@ -807,11 +1131,14 @@ class FrameworkService:
             # general-knowledge answers through when the notes are broad, e.g. 40 pages of mixed science.)
             support_texts=None,
             key_sentences=None if summary else focus,
+            knowledge_mode=knowledge_mode,
         )
         screened = screen_generation_output(role, question, result.answer, protected)
         if not screened.allowed: return {"answer": STUDENT_REFUSAL if role == "student" else "The response was withheld because it may reproduce protected material.", "refused": True, "privacy_status": "screened", "sources": []}
         metadata = {
             "elapsed_s": result.metadata.get("elapsed_s"),
+            "knowledge_mode": knowledge_mode,
+            "task_mode": "consult" if role == "teacher" and history is not None else "question_answering",
             # Preserve the original document chunk count for UI/reporting even
             # though whole-document summarization uses one ordered merged context.
             "context_chunks": len(original_document_chunks) if summary else len(result.chunks),

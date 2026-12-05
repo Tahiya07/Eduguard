@@ -15,6 +15,7 @@ from .schemas import (BloomRequest, ChangeAccessCodeRequest, ChatRequest, FirstR
                       IndexTextRequest, LoginRequest, ModerationReviewRequest,
                       RecoverAccessCodeRequest, TargetRewriteRequest, TextRequest)
 from .service import service
+from .live_federated import router as live_federated_router
 from operation_control import OperationCancelled, cancel_operation, check_cancelled, get_progress, operation_context
 
 
@@ -30,6 +31,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Framework Academic API", version="1.0.0", lifespan=lifespan)
+app.include_router(live_federated_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.origins(),
@@ -80,6 +82,10 @@ def models_status(session: dict = Depends(current_session)): return service.stat
 def load_bloom(session: dict = Depends(require_teacher)):
     # FastAPI runs sync handlers in a worker thread, so model loading does not block health checks.
     return run(service.load_bloom)
+@app.post("/models/load-retrieval")
+def load_retrieval(session: dict = Depends(require_teacher)):
+    # Warm BGE on a worker thread while the teacher workspace remains responsive.
+    return run(lambda: service.load_retrieval_encoder(session["sid"]))
 @app.post("/auth/session")
 def login(body: LoginRequest):
     authenticate(body.role, body.access_code)
@@ -143,7 +149,7 @@ async def upload(file: UploadFile = File(...), scope: str = Form("public"), cont
 @app.post("/bloom/classify")
 def classify(body: BloomRequest, session: dict = Depends(require_teacher), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.classify_teacher_question(body.question))
 @app.post("/teacher/exam/classify")
-def classify_exam(body: BloomRequest, session: dict = Depends(require_teacher), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.classify_teacher_question(body.question))
+def classify_exam(body: BloomRequest, session: dict = Depends(require_teacher), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.classify_teacher_request(session["sid"], body.question))
 @app.post("/teacher/exam/moderate")
 def moderate_exam(body: BloomRequest, session: dict = Depends(require_teacher), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.moderate_exam_question(session["sid"], body.question))
 @app.post("/teacher/exam/linguistic-moderate")
@@ -172,6 +178,12 @@ def start_local_bloom_training(session: dict = Depends(require_teacher)):
 def qa(body: TextRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.answer(session["sid"], session["role"], body.question, body.scope, body.top_k))
 @app.post("/chat")
 def chat(body: ChatRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.student_chat(session["sid"], session["role"], body.question, body.scope, body.top_k, [turn.model_dump() for turn in body.history], summary=body.summary))
+@app.post("/teacher/consult")
+def teacher_consult(body: ChatRequest, session: dict = Depends(require_teacher), operation_id: str = Header(default="", alias="X-Operation-ID")):
+    return run_operation(operation_id, lambda: service.teacher_consult(
+        session["sid"], body.question, body.scope, body.top_k,
+        [turn.model_dump() for turn in body.history], knowledge_mode=body.knowledge_mode,
+    ))
 @app.post("/summarize")
 def summarize(body: TextRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.answer(session["sid"], session["role"], body.question, body.scope, body.top_k, summary=True))
 @app.post("/retrieval/search")

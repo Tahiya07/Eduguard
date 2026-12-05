@@ -93,6 +93,21 @@ class StableTextEncoder:
         -> hashing. The fallback has the same embedding size, so stored indexes stay compatible.
         """
         offline = os.environ.get("HF_HUB_OFFLINE", "0").strip().lower() in {"1", "true", "yes"}
+        # llama.cpp and PyTorch share the CPU during local RAG. PyTorch otherwise
+        # defaults to every logical core, which can heavily oversubscribe modest PCs
+        # and destabilize inference when the GGUF model is already resident.
+        if torch is not None:
+            try:
+                cpu_threads = max(1, min(4, int(os.environ.get("EDUGUARD_RETRIEVAL_TORCH_THREADS", "4"))))
+                torch.set_num_threads(cpu_threads)
+                try:
+                    torch.set_num_interop_threads(1)
+                except RuntimeError:
+                    # PyTorch only allows this before its first parallel operation.
+                    pass
+                logger.info("Retrieval encoder CPU threads capped at %d", cpu_threads)
+            except (TypeError, ValueError, RuntimeError) as exc:
+                logger.warning("Could not cap retrieval encoder CPU threads: %s", exc)
         candidates = [self.model_name]
         if self.hf_fallback and self.hf_fallback != self.model_name:
             candidates.append(self.hf_fallback)
@@ -163,7 +178,7 @@ class StableTextEncoder:
                 return_tensors="pt",
             )
             toks = {k: v.to(self.device) for k, v in toks.items()}
-            with torch.no_grad():
+            with torch.inference_mode():
                 out = self._model(**toks)
                 last_hidden = out.last_hidden_state
                 mask = toks["attention_mask"].unsqueeze(-1).expand(last_hidden.size()).float()

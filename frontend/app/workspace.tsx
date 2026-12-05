@@ -18,7 +18,7 @@ import {
 	useOperationProgress,
 } from "./operation-progress";
 import PasswordInput from "./password-input";
-import { clearSession, saveSession, useSession } from "./session";
+import { clearSession, DEMO_MODE, demoToken, saveSession, useSession } from "./session";
 import type { HeroClip } from "./video-hero";
 import VideoHero from "./video-hero";
 import AnswerContent from "./answer-content";
@@ -314,6 +314,14 @@ export default function Workspace({ role }: { role: Role }) {
 	// Restore this tab's session so navigating Home <-> workspace keeps the same server workspace.
 	const session = useSession();
 	useEffect(() => {
+		if (DEMO_MODE) {
+			const token = demoToken(role);
+			setToken(token);
+			if (!session || session.role !== role || session.token !== token) {
+				saveSession({ token, role });
+			}
+			return;
+		}
 		setToken(session && session.role === role ? session.token : "");
 	}, [session, role]);
 	const [code, setCode] = useState("");
@@ -451,8 +459,7 @@ export default function Workspace({ role }: { role: Role }) {
 		}
 	}
 
-	async function upload() {
-		if (!file) return;
+	async function upload(selectedFile: File) {
 		const operation = createOperation();
 		operationController.current = operation;
 		setBusy("Uploading and indexing your file");
@@ -460,7 +467,7 @@ export default function Workspace({ role }: { role: Role }) {
 		setSuccess({ show: false, message: "", elapsed: 0 });
 		try {
 			const f = new FormData();
-			f.set("file", file);
+			f.set("file", selectedFile);
 			f.set("scope", "public");
 			f.set("content_type", "study_material");
 			const r = await apiFetch(`${API}/documents/upload`, {
@@ -489,7 +496,7 @@ export default function Workspace({ role }: { role: Role }) {
 						"Upload failed. Supported files: PDF, TXT, MD, CSV, JPG and PNG.",
 				);
 			}
-			setMaterials((m) => [...m, { id: crypto.randomUUID(), name: file.name }]);
+			setMaterials((m) => [...m, { id: crypto.randomUUID(), name: selectedFile.name }]);
 			setFile(null);
 			setSuccess({
 				show: true,
@@ -609,6 +616,10 @@ export default function Workspace({ role }: { role: Role }) {
 			</p>
 		</>
 	);
+
+	if (!token && DEMO_MODE) {
+		return <main className="page-wrap fade-in"><section className="glass-card rounded-[26px] p-6" aria-live="polite"><p className="eyebrow">Demo workspace</p><p className="section-copy mt-3">Opening the {role} workspace…</p></section></main>;
+	}
 
 	if (!token && role === "student") {
 		return (
@@ -950,18 +961,10 @@ export default function Workspace({ role }: { role: Role }) {
 							</p>
 							<FilePicker
 								file={file}
-								onChange={setFile}
+								onChange={(selected) => { setFile(selected); if (selected) void upload(selected); }}
 								disabled={!!busy}
 								hint="PDF, TXT, MD, CSV, or a JPG/PNG photo of your notes"
 							/>
-							<button
-								type="button"
-								className="btn-secondary"
-								disabled={!!busy || !file}
-								onClick={upload}
-							>
-								Add file
-							</button>
 						</div>
 						<div className="grid gap-3">
 							<label htmlFor="student-notes" className="step-label">

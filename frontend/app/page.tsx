@@ -35,16 +35,17 @@ export default function Home() {
             Teacher workspace <span>→</span>
           </Link>
         </div>
-        <p className="mt-4 text-sm text-slate-500">
+        {process.env.NEXT_PUBLIC_EDUGUARD_DEMO_MODE === "0" && <p className="mt-4 text-sm text-slate-500">
           First time here, or need to recover a code? <Link className="text-[#355cda] underline" href="/access">Set up or manage local access</Link>.
-        </p>
+        </p>}
         <div className="glass-card mx-auto mt-12 grid max-w-3xl gap-4 rounded-[28px] p-5 text-left sm:grid-cols-[1.2fr_.8fr] sm:p-7">
           <div>
             <span className="status">Local · Offline</span>
             <h2 className="section-title mt-4 text-2xl">Learning assistance with meaningful boundaries.</h2>
             <p className="section-copy">
-              Public and protected corpora remain distinct. The generator stays local. Student and teacher
-              workflows share the same server-enforced protection model.
+              {process.env.NEXT_PUBLIC_EDUGUARD_DEMO_MODE === "0"
+                ? "Public and protected corpora remain distinct. The generator stays local. Student and teacher workflows share the same server-enforced protection model."
+                : "Demo mode opens student and teacher workspaces directly. Uploaded learning materials stay on this local computer."}
             </p>
           </div>
           <div className="glass-pill rounded-[20px] p-5">

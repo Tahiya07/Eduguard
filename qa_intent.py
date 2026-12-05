@@ -157,6 +157,19 @@ def as_table(answer: str, extra_sentences: list[str], max_rows: int = 7) -> str:
     return "| Point | Details |\n|---|---|\n" + "\n".join(
         f"| {index} | {detail} |" for index, detail in enumerate(rows, start=1)
     )
+_QUESTION_GENERATION = re.compile(
+    r"\b(?:write|create|draft|generate|make|formulate|produce|design|develop|prepare|revise|refine|improve)\b"
+    r".{0,120}\b(?:questions?|exam items?|assessment items?)\b"
+    r"|\b(?:help|assist)\b.{0,70}\b(?:write|draft|design|develop|prepare|revise|refine)\b"
+    r".{0,100}\b(?:questions?|exam items?|assessment items?)\b"
+    r"|\b(?:questions?|exam items?|assessment items?)\b.{0,90}\b(?:about|on|from|based on|at|for|targeting|aligned to)\b",
+    re.I | re.S,
+)
+
+
+def is_question_generation_request(question: str) -> bool:
+    """True when the user asks for educational question planning, drafting or revision."""
+    return bool(_QUESTION_GENERATION.search(question or ""))
 
 
 def _cell(text: str) -> str:

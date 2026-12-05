@@ -19,6 +19,7 @@ class ChatTurn(BaseModel):
 class ChatRequest(TextRequest):
     history: list[ChatTurn] = Field(default_factory=list, max_length=8)
     summary: bool = False
+    knowledge_mode: Literal["material_only", "material_and_general"] = "material_only"
 class IndexTextRequest(BaseModel): text: str = Field(min_length=1, max_length=200000); name: str = Field(default="pasted-text", max_length=150); scope: Literal["public", "protected"] = "public"; content_type: str = Field(default="study_material", max_length=40)
 class BloomRequest(BaseModel): question: str = Field(min_length=1, max_length=4000)
 class ModerationReviewRequest(BaseModel):

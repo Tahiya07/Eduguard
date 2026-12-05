@@ -2902,6 +2902,13 @@ section.teacher-console.glass-card  {
   border-radius:1rem;
   background:rgba(255,255,255,.36);
   text-align:center;
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+
+.file-picker.is-dragging {
+  border-color:#5277cf;
+  background:rgba(224,234,255,.72);
+  box-shadow:0 0 0 3px rgba(82,119,207,.14);
 }
 
 .file-picker-button {

@@ -349,12 +349,15 @@ class PrivacyRetriever:
             query_text = str(query[0])
 
         pool_n = min(len(self._docs), max(int(candidate_pool or top_k), int(top_k)))
+        logger.info("Encoding retrieval query with %s (chunks=%d)", self.model_name, len(self._docs))
         q_emb = self._perturb_query(query_text, self._encode_queries([query_text]))
+        logger.info("Retrieval query encoded; searching %d indexed passages", len(self._docs))
         distances, indices = self._index.search(q_emb, pool_n)
 
         cand_idx = [int(i) for i in indices[0] if int(i) >= 0]
         if not cand_idx:
             return []
+        logger.info("FAISS returned %d candidate passages", len(cand_idx))
         if len(self._return_texts) != len(self._docs):
             pairs = [self._document_texts(doc) for doc in self._docs]
             self._index_texts = [p[0] for p in pairs]
