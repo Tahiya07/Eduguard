@@ -1,7 +1,22 @@
 import Link from "next/link";
 import SiteNav from "./site-nav";
 
-const downloadUrl = "https://drive.google.com/drive/folders/1wpddKn2jmD7ocy5F6WN5d19pupRfJ7Ox?usp=sharing";
+const blobUrl = process.env.NEXT_PUBLIC_EDUGUARD_DOWNLOAD_URL?.trim();
+const downloadUrl = blobUrl
+  ? (() => {
+      const url = new URL(blobUrl);
+      if (url.hostname.endsWith(".blob.vercel-storage.com")) url.searchParams.set("download", "1");
+      return url.toString();
+    })()
+  : undefined;
+
+function DownloadLink({ className }: { className: string }) {
+  if (!downloadUrl) {
+    return <span className={`${className} download-unavailable`} aria-disabled="true" title="Windows download is being prepared">Windows download coming soon</span>;
+  }
+
+  return <a className={className} href={downloadUrl}>Download EduGuard for Windows <span aria-hidden="true">↓</span></a>;
+}
 
 const features = [
   { number: "01", title: "Learn from your material", text: "Ask questions and summarize course notes with answers grounded in the documents you provide." },
@@ -19,7 +34,7 @@ export default function Home() {
           <p className="eyebrow"><span className="eyebrow-dot" /> PRIVATE ACADEMIC INTELLIGENCE</p>
           <h1>Better learning.<br /><span>More thoughtful teaching.</span></h1>
           <p className="hero-lede">EduGuard brings practical AI tools to students and educators, with a focus on academic intent and learning materials you choose.</p>
-          <div className="hero-actions"><a className="button-primary" href={downloadUrl} target="_blank" rel="noreferrer">Download EduGuard <span aria-hidden="true">↗</span></a><Link className="button-quiet" href="/guide/student">Explore the experience <span aria-hidden="true">→</span></Link></div>
+          <div className="hero-actions"><DownloadLink className="button-primary" /><Link className="button-quiet" href="/guide/student">Explore the experience <span aria-hidden="true">→</span></Link></div>
           <div className="hero-proof"><span>✳</span> Built for student learning and teacher workflows</div>
         </div>
         <div className="hero-visual" aria-label="EduGuard learning workspace preview">
@@ -58,7 +73,7 @@ export default function Home() {
         <div className="guide-grid"><article><span>STUDENT</span><h3>Study with your notes</h3><p>Upload a document, ask questions grounded in it, and request focused summaries.</p><Link href="/guide/student">Open student guide →</Link></article><article><span>TEACHER</span><h3>Build and review questions</h3><p>Classify Bloom levels, rewrite questions, improve wording, and consult course material.</p><Link href="/guide/teacher">Open teacher guide →</Link></article><article><span>BEHIND THE SCENES</span><h3>Understand the workflow</h3><p>See what happens during upload, text extraction, chunking, retrieval, and answering.</p><Link href="/guide/how-it-works">How it works →</Link></article></div>
       </section>
 
-      <section className="closing wrap"><div><p className="eyebrow">LEARNING, WITH PURPOSE</p><h2>Bring your materials.<br /><span>Keep your intent.</span></h2></div><a className="button-light" href={downloadUrl} target="_blank" rel="noreferrer">Download EduGuard <span>↗</span></a></section>
+      <section className="closing wrap"><div><p className="eyebrow">LEARNING, WITH PURPOSE</p><h2>Bring your materials.<br /><span>Keep your intent.</span></h2></div><DownloadLink className="button-light" /></section>
 
       <footer className="footer wrap"><Link href="#top" className="brand"><img src="/framework-icon.svg" alt="" aria-hidden="true" className="brand-mark" /><span>EduGuard</span></Link><p>Local academic assistance for more thoughtful learning.</p><a href="#top">Back to top ↑</a><small>© {new Date().getFullYear()} EduGuard</small></footer>
     </main>
