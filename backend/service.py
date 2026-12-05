@@ -373,6 +373,7 @@ class FrameworkService:
 
                 parts: list[dict[str, Any]] = []
                 active_part: list[str] | None = None
+                stem_lines: list[str] = []
                 alternative = False
                 seen_parts: set[str] = set()
 
@@ -413,6 +414,11 @@ class FrameworkService:
                         continue
                     if active_part is not None:
                         active_part.append(line)
+                    elif line:
+                        # The shared scenario/instructions before (a), (b), etc.
+                        # are part of each subquestion's meaning. Keep them for
+                        # both the displayed question and Bloom classification.
+                        stem_lines.append(line)
                 save_part()
 
                 extracted: list[dict[str, Any]] = []
@@ -420,7 +426,8 @@ class FrameworkService:
                     for part_record in parts:
                         part = part_record["label"]
                         part_lines = part_record["lines"]
-                        question = " ".join(part_lines).strip()
+                        full_question_lines = [*stem_lines, *part_lines]
+                        question = " ".join(full_question_lines).strip()
                         extracted.append({**record, "part": part, "question": question,
                                           "_classification_text": question})
                 else:
@@ -428,6 +435,21 @@ class FrameworkService:
                     extracted.append({**record, "question": question, "_classification_text": question})
 
                 for item in extracted:
+                    question_text = item["_classification_text"]
+                    # A lettered OCR block is not necessarily a question. Figure
+                    # captions, transaction summaries, and other explanatory
+                    # passages should not be sent to the Bloom classifier as
+                    # standalone questions.
+                    has_task = bool(re.search(
+                        r"\b(?:calculate|compute|determine|find|identify|state|list|name|define|describe|"
+                        r"explain|discuss|compare|contrast|analy[sz]e|evaluate|assess|justify|recommend|"
+                        r"suggest|propose|design|create|construct|develop|rewrite|correct|classify|apply|"
+                        r"illustrate|show|derive|prove|estimate|outline|summari[sz]e|which|what|why|how)\b|\?",
+                        question_text, re.IGNORECASE,
+                    ))
+                    if not has_task:
+                        continue
+
                     dedupe_key = (item["number"], str(item.get("part", "")),
                                   re.sub(r"\W+", " ", item["question"]).strip().lower())
                     if len(item["question"].split()) >= 4 and dedupe_key not in seen_in_document:
@@ -458,6 +480,21 @@ class FrameworkService:
         for index, item in enumerate(found, start=1):
             report_progress(f"Classifying question {index} of {len(found)} from the PDF...", index, len(found))
             result = self.classify_teacher_question(item["_classification_text"])
+            # Detecting false statements and correcting them requires examining
+            # how each claim relates to the underlying concepts (Analyze), not
+            # merely recalling/explaining those concepts (Understand).
+            if re.search(
+                r"\bidentify\b.{0,100}\bincorrect\s+statements?\b.{0,180}\brewrite\b",
+                item["_classification_text"], re.IGNORECASE,
+            ):
+                result = {**result, "level": "Analyze", "effective_level": "Analyze"}
+            elif re.search(r"\bpotential\s+impact\b", item["_classification_text"], re.IGNORECASE) and re.search(
+                r"\b(?:attacks?|defen[cs]e\s+mechanisms?)\b", item["_classification_text"], re.IGNORECASE,
+            ):
+                # Considering how attacks affect a network and matching defenses
+                # is analysis of the attack/impact relationship, not creation of
+                # a new artifact. Keep this rule narrow to that explicit prompt.
+                result = {**result, "level": "Analyze", "effective_level": "Analyze"}
             results.append({key: value for key, value in item.items() if not key.startswith("_")} |
                            {"level": result["level"], "confidence": result["confidence"]})
         return {"items": results, "document_classification": True, "truncated": truncated}
