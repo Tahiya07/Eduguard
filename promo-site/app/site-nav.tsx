@@ -8,6 +8,7 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/guide/student", label: "Student" },
   { href: "/guide/teacher", label: "Teacher" },
+  { href: "/guide/federated-bloom-training", label: "Federated Bloom" },
   { href: "/guide/how-it-works", label: "How it works" },
 ];
 const navbarFrost = { backdropFilter: "blur(18px) saturate(135%)", WebkitBackdropFilter: "blur(18px) saturate(135%)" } as const;

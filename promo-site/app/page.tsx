@@ -1,21 +1,10 @@
 import Link from "next/link";
 import SiteNav from "./site-nav";
 
-const blobUrl = process.env.NEXT_PUBLIC_EDUGUARD_DOWNLOAD_URL?.trim();
-const downloadUrl = blobUrl
-  ? (() => {
-      const url = new URL(blobUrl);
-      if (url.hostname.endsWith(".blob.vercel-storage.com")) url.searchParams.set("download", "1");
-      return url.toString();
-    })()
-  : undefined;
+const downloadUrl = "https://drive.google.com/drive/folders/1wpddKn2jmD7ocy5F6WN5d19pupRfJ7Ox?usp=sharing";
 
 function DownloadLink({ className }: { className: string }) {
-  if (!downloadUrl) {
-    return <span className={`${className} download-unavailable`} aria-disabled="true" title="Windows download is being prepared">Windows download coming soon</span>;
-  }
-
-  return <a className={className} href={downloadUrl}>Download EduGuard for Windows <span aria-hidden="true">↓</span></a>;
+  return <a className={className} href={downloadUrl} target="_blank" rel="noreferrer">Download EduGuard <span aria-hidden="true">↗</span></a>;
 }
 
 const features = [
