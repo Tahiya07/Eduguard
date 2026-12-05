@@ -24,6 +24,7 @@ def _no_tests(name: str) -> bool:
 # Packages whose submodules are imported lazily (inside functions) or by name at runtime.
 for package in [
     "backend",
+    "training.federated",
     "privacy",
     "uvicorn",
     "fastapi",

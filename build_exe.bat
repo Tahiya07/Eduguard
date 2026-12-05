@@ -20,21 +20,29 @@ echo ========================================
 echo.
 
 rem ---- Step 0: required build inputs ---------------------------------------------------------
-rem Build from .venv-build: same library versions as .venv but CPU-only PyTorch. The CUDA build of
-rem PyTorch in .venv (needed for training) would add ~3.6 GB of GPU libraries the app never uses;
-rem the generator runs on llama.cpp and uses a GPU through GENERATOR_GPU_LAYERS when its build supports it.
+rem PyInstaller recreates dist\EduGuard and cannot remove files held open by a running portable app.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$r=[IO.Path]::GetFullPath('.\dist\EduGuard')+'\'; $p=Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($r,[StringComparison]::OrdinalIgnoreCase) }; if ($p) { Write-Host 'Close the running EduGuard app before rebuilding:'; $p | Select-Object ProcessId,Name,ExecutablePath | Format-Table -AutoSize; exit 1 }"
+if errorlevel 1 (
+    echo ERROR: EduGuard is running from dist\EduGuard. Close it and run this build again.
+    goto :fail
+)
+rem Build and package only with the CPU-only .venv-build environment.
 set "PY=.venv-build\Scripts\python.exe"
 if not exist "%PY%" (
-    echo WARNING: .venv-build not found; falling back to .venv ^(CUDA PyTorch, ~3.6 GB larger package^).
-    set "PY=.venv\Scripts\python.exe"
-)
-if not exist "%PY%" (
-    echo ERROR: no Python environment found ^(.venv-build or .venv^).
+    echo ERROR: .venv-build not found. Create it and install the build dependencies there.
     goto :fail
 )
 "%PY%" -c "import PyInstaller" 2>nul
 if errorlevel 1 (
     echo ERROR: PyInstaller is not installed in %PY%. Run: %PY% -m pip install pyinstaller
+    goto :fail
+)
+rem Import the native llama.cpp runtime before packaging. A failed optional import in models.py
+rem otherwise lets PyInstaller produce an app where Bloom works but every GGUF feature fails.
+"%PY%" -c "import llama_cpp; from llama_cpp import Llama; from pathlib import Path; p=Path(llama_cpp.__file__).parent/'lib'; required=['llama.dll','ggml.dll','ggml-base.dll','ggml-cpu.dll']; missing=[n for n in required if not (p/n).is_file()]; assert not missing, 'Missing llama.cpp DLLs: '+', '.join(missing); print('llama-cpp-python', llama_cpp.__version__, 'native runtime ready')"
+if errorlevel 1 (
+    echo ERROR: llama-cpp-python or its native llama.cpp DLLs cannot load in %PY%.
+    echo Install a compatible CPU wheel and rebuild; refusing to create a Bloom-only package.
     goto :fail
 )
 "%PY%" -c "import torch, sys; sys.exit(0 if torch.version.cuda is None else 3)" 2>nul
@@ -190,6 +198,10 @@ for %%F in (
     "node.exe"
     "backend\EduGuardBackend.exe"
     "backend\_internal"
+    "backend\_internal\llama_cpp\lib\llama.dll"
+    "backend\_internal\llama_cpp\lib\ggml.dll"
+    "backend\_internal\llama_cpp\lib\ggml-base.dll"
+    "backend\_internal\llama_cpp\lib\ggml-cpu.dll"
     "backend\_internal\experiments\multitask_bloom_rewrite\prompts.py"
     "frontend\.next\standalone\server.js"
     "frontend\.next\standalone\.next\static"

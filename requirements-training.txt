@@ -1,5 +1,6 @@
-# Training and federated research dependencies — NOT used by production runtime.
-# Install: pip install -r requirements-training.txt
+# Research and training dependencies. The optional live federated client also
+# uses the training stack; production installs receive PEFT from requirements.txt.
+# Install research-only extras with: pip install -r requirements-training.txt
 
 peft>=0.11.0,<0.12
 transformers>=4.41.0,<4.42

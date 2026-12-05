@@ -23,3 +23,7 @@ Access codes are stored locally as salted PBKDF2 hashes. A random signing secret
 Run `build_exe.bat --no-pause` from the project folder after installing the build dependencies and placing the generator and retrieval models at the paths configured by the build scripts. The script verifies required files in `dist\EduGuard` before reporting success. Ship the entire `dist\EduGuard` folder, not only `EduGuard.exe`.
 
 `update_dist.bat --no-pause` updates frontend assets and runtime models in an existing package. Use the full build after changing backend Python code. Do not run the distribution updater against a package with user data you need to keep; it clears saved web-session data.
+
+## Separate promotion site
+
+`promo-site/` is an independent frontend-only Next.js site for Vercel. In Vercel, import this repository and set the project root directory to `promo-site`. Add the public download/store URLs as documented in [`promo-site/README.md`](promo-site/README.md). It does not use the EduGuard backend. The Windows Drive link can be added when the release link is ready.
