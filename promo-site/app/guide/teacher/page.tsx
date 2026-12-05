@@ -19,5 +19,5 @@ export default function TeacherGuide() {
       { title: "Treat outputs as drafts", text: "Confirm factual accuracy, curriculum fit, accessibility, and the cognitive demand you intended. Bloom classifications are model predictions and should support professional review rather than replace it." },
       { title: "Move between tools", text: "A practical workflow is: draft or paste a question, improve its wording if needed, classify its Bloom level, then rewrite toward a target level if the assessment needs a different cognitive demand." },
     ]},
-  ]} previous={{ href: "/guide/student", label: "Student guide" }} next={{ href: "/guide/how-it-works", label: "How it works" }} />;
+  ]} previous={{ href: "/guide/student", label: "Student guide" }} next={{ href: "/guide/federated-bloom-training", label: "Federated Bloom training" }} />;
 }
