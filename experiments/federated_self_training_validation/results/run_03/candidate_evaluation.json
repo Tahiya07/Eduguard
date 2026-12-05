@@ -1,0 +1,211 @@
+{
+  "validation_csv": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\data\\figshare_bloom_v1_val.csv",
+  "duration_seconds": 1287.5260972976685,
+  "evaluation": {
+    "round_id": 1,
+    "candidate_version": 1,
+    "baseline_previous_approved": {
+      "n": 349,
+      "accuracy": 0.8481375358166189,
+      "macro_f1": 0.8473334138734341,
+      "qwk": 0.8606432408886308,
+      "per_class": {
+        "Remember": {
+          "precision": 0.8163265306122449,
+          "recall": 0.8333333333333334,
+          "f1-score": 0.8247422680412371,
+          "support": 48.0
+        },
+        "Understand": {
+          "precision": 0.8380281690140845,
+          "recall": 0.8686131386861314,
+          "f1-score": 0.8530465949820788,
+          "support": 137.0
+        },
+        "Apply": {
+          "precision": 0.7872340425531915,
+          "recall": 0.8604651162790697,
+          "f1-score": 0.8222222222222222,
+          "support": 43.0
+        },
+        "Analyze": {
+          "precision": 0.96875,
+          "recall": 0.7560975609756098,
+          "f1-score": 0.8493150684931506,
+          "support": 41.0
+        },
+        "Evaluate": {
+          "precision": 0.8444444444444444,
+          "recall": 0.9047619047619048,
+          "f1-score": 0.8735632183908046,
+          "support": 42.0
+        },
+        "Create": {
+          "precision": 0.9117647058823529,
+          "recall": 0.8157894736842105,
+          "f1-score": 0.8611111111111112,
+          "support": 38.0
+        },
+        "accuracy": 0.8481375358166189,
+        "macro avg": {
+          "precision": 0.8610913154177197,
+          "recall": 0.83984342128671,
+          "f1-score": 0.8473334138734341,
+          "support": 349.0
+        },
+        "weighted avg": {
+          "precision": 0.8529428995538701,
+          "recall": 0.8481375358166189,
+          "f1-score": 0.8482646508221631,
+          "support": 349.0
+        }
+      }
+    },
+    "baseline_round20": {
+      "n": 349,
+      "accuracy": 0.8481375358166189,
+      "macro_f1": 0.8473334138734341,
+      "qwk": 0.8606432408886308,
+      "per_class": {
+        "Remember": {
+          "precision": 0.8163265306122449,
+          "recall": 0.8333333333333334,
+          "f1-score": 0.8247422680412371,
+          "support": 48.0
+        },
+        "Understand": {
+          "precision": 0.8380281690140845,
+          "recall": 0.8686131386861314,
+          "f1-score": 0.8530465949820788,
+          "support": 137.0
+        },
+        "Apply": {
+          "precision": 0.7872340425531915,
+          "recall": 0.8604651162790697,
+          "f1-score": 0.8222222222222222,
+          "support": 43.0
+        },
+        "Analyze": {
+          "precision": 0.96875,
+          "recall": 0.7560975609756098,
+          "f1-score": 0.8493150684931506,
+          "support": 41.0
+        },
+        "Evaluate": {
+          "precision": 0.8444444444444444,
+          "recall": 0.9047619047619048,
+          "f1-score": 0.8735632183908046,
+          "support": 42.0
+        },
+        "Create": {
+          "precision": 0.9117647058823529,
+          "recall": 0.8157894736842105,
+          "f1-score": 0.8611111111111112,
+          "support": 38.0
+        },
+        "accuracy": 0.8481375358166189,
+        "macro avg": {
+          "precision": 0.8610913154177197,
+          "recall": 0.83984342128671,
+          "f1-score": 0.8473334138734341,
+          "support": 349.0
+        },
+        "weighted avg": {
+          "precision": 0.8529428995538701,
+          "recall": 0.8481375358166189,
+          "f1-score": 0.8482646508221631,
+          "support": 349.0
+        }
+      }
+    },
+    "candidate": {
+      "n": 349,
+      "accuracy": 0.836676217765043,
+      "macro_f1": 0.8293979181469152,
+      "qwk": 0.8455099466472293,
+      "per_class": {
+        "Remember": {
+          "precision": 0.8695652173913043,
+          "recall": 0.8333333333333334,
+          "f1-score": 0.851063829787234,
+          "support": 48.0
+        },
+        "Understand": {
+          "precision": 0.8712121212121212,
+          "recall": 0.8394160583941606,
+          "f1-score": 0.8550185873605948,
+          "support": 137.0
+        },
+        "Apply": {
+          "precision": 0.7090909090909091,
+          "recall": 0.9069767441860465,
+          "f1-score": 0.7959183673469388,
+          "support": 43.0
+        },
+        "Analyze": {
+          "precision": 0.8611111111111112,
+          "recall": 0.7560975609756098,
+          "f1-score": 0.8051948051948052,
+          "support": 41.0
+        },
+        "Evaluate": {
+          "precision": 0.8260869565217391,
+          "recall": 0.9047619047619048,
+          "f1-score": 0.8636363636363636,
+          "support": 42.0
+        },
+        "Create": {
+          "precision": 0.8529411764705882,
+          "recall": 0.7631578947368421,
+          "f1-score": 0.8055555555555556,
+          "support": 38.0
+        },
+        "accuracy": 0.836676217765043,
+        "macro avg": {
+          "precision": 0.8316679152996288,
+          "recall": 0.833957249397983,
+          "f1-score": 0.8293979181469152,
+          "support": 349.0
+        },
+        "weighted avg": {
+          "precision": 0.8424042193899809,
+          "recall": 0.836676217765043,
+          "f1-score": 0.8369911905184311,
+          "support": 349.0
+        }
+      }
+    },
+    "max_regression": {
+      "accuracy": 0.02,
+      "macro_f1": 0.03,
+      "qwk": 0.03
+    },
+    "candidate_merged_sha256": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230",
+    "passed": true,
+    "evaluation_set": "figshare_bloom_v1_val.csv",
+    "evaluated_at": 1796491501,
+    "catastrophic_forgetting_check": "fixed held-out test regression thresholds",
+    "communication": {
+      "upload_bytes_total": 141092022,
+      "download_bytes_total": 141092022,
+      "communication_bytes_total": 282184044,
+      "per_client_upload_bytes": {
+        "eg-c15f6fafea734cd0": 70546011,
+        "eg-b9339bf386e24c33": 70546011
+      },
+      "per_client_download_bytes": {
+        "eg-c15f6fafea734cd0": 70546011,
+        "eg-b9339bf386e24c33": 70546011
+      },
+      "global_state_serialized_bytes": 70546011,
+      "n_clients": 2,
+      "trainable_parameters": 17607168,
+      "trainable_param_breakdown": {
+        "lora_trainable_parameters": 17596416,
+        "score_head_trainable_parameters": 10752,
+        "total_trainable_parameters": 17607168
+      },
+      "adapter_bytes": 70546011
+    }
+  }
+}

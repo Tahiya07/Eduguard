@@ -96,6 +96,7 @@ data/vector_store/
 data/web_sessions/
 # teacher-confirmed exam questions for local federated rounds: never commit
 data/federated_local/
+data/federated_server/
 artifacts/federated/live/
 federated/updates/
 # Federated training artifacts (research only)
@@ -147,3 +148,10 @@ node.exe
 
 # Local safety copies of evaluation results (kept on disk, not versioned)
 experiments/multitask_bloom_rewrite/results/*_validation_backup/
+# Federated self-training validation runtime checkpoints and update payloads (local evidence)
+experiments/federated_self_training_validation/results/**/models/
+experiments/federated_self_training_validation/results/**/updates/
+experiments/federated_self_training_validation/results/**/update.json
+experiments/federated_self_training_validation/results/**/global_adapter.zip
+experiments/federated_self_training_validation/results/**/global_adapter/
+experiments/federated_self_training_validation/results/**/confirmed_labels.jsonl

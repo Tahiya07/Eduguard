@@ -1,0 +1,13 @@
+{
+  "test_file": "tests/test_live_federated_api.py",
+  "checks": [
+    "client-round query parameters return 200",
+    "legacy JSON body remains compatible",
+    "teacher rejection transitions an awaiting passing candidate to teacher_rejected without promotion",
+    "teacher rejection cannot override a regression-rejected candidate",
+    "aggregate endpoint passes the validation CSV to candidate evaluation"
+  ],
+  "manual_invocation": "Each test function invoked with a lightweight monkeypatch adapter under EduGuard .venv TestClient; all 4 checks passed at initial run (the list contains five assertions across four test functions).",
+  "system_pytest_attempt": "Collection was blocked because system Python lacks FastAPI; test functions passed under .venv FastAPI 0.115.6, Starlette 0.41.3, httpx 0.28.1.",
+  "outcome": "passed"
+}

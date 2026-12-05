@@ -1,0 +1,35 @@
+{
+  "initial": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "candidate": "7a3a8a708585062e25b74304bb2f67f35255d6c02128d06d43d5114f7f282f93",
+  "clients_v0": {
+    "A": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+    "B": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811"
+  },
+  "clients_match": true,
+  "datasets": {
+    "A": {
+      "unique": 36,
+      "sha256": "de7537acd40047a43a760e22d6726d12cce8348d55be0bd579344992dd65f3e0",
+      "class_distribution": {
+        "Remember": 6,
+        "Understand": 6,
+        "Apply": 6,
+        "Analyze": 6,
+        "Evaluate": 6,
+        "Create": 6
+      }
+    },
+    "B": {
+      "unique": 36,
+      "sha256": "9c6f941d200821016dc86402200d83c13d7e72f0258758e2f9687050548cb924",
+      "class_distribution": {
+        "Remember": 6,
+        "Understand": 6,
+        "Apply": 6,
+        "Analyze": 6,
+        "Evaluate": 6,
+        "Create": 6
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "raw_questions_absent": true,
+  "labels_absent": true,
+  "inspected_fields": [
+    "format",
+    "transport",
+    "client_id",
+    "round",
+    "role",
+    "n_samples",
+    "serialized_update_bytes",
+    "sha256_plaintext",
+    "payload_b64",
+    "privacy_note",
+    "communication",
+    "trainable_parameters",
+    "update_bytes",
+    "trainable_param_breakdown",
+    "base_checkpoint_hash",
+    "base_adapter_hash",
+    "prox_mu",
+    "algorithm",
+    "update_sha256"
+  ],
+  "note": "serialized LoRA parameters are not formally private",
+  "label_strings_absent": true
+}

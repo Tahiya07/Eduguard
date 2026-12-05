@@ -1,0 +1,16 @@
+{
+  "outcome": "retained",
+  "active_before": {
+    "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\clients\\A\\models\\federated_global_v0000",
+    "updated_at": 1796415463,
+    "source": "approved_federated_global",
+    "model_version": 0
+  },
+  "active_after": {
+    "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\clients\\A\\models\\federated_global_v0000",
+    "updated_at": 1796415463,
+    "source": "approved_federated_global",
+    "model_version": 0
+  },
+  "failed_sync_error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+}

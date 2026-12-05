@@ -1,0 +1,5 @@
+client,model_version,checkpoint_hash,matches_manifest,matches_coordinator,duration_seconds,checkpoint_bytes,stage
+A,1,014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230,True,True,808.1470417976379,1987612222,approved v1
+B,1,014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230,True,True,107.0678768157959,1987612222,approved v1
+A,0,fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811,True,False,not separately timed,1987612222,restored v0 after rollback
+B,0,fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811,True,False,not separately timed,1987612222,restored v0 after rollback

@@ -1,0 +1,37 @@
+{
+  "client": "A",
+  "unique_questions": 36,
+  "class_distribution": {
+    "Analyze": 6,
+    "Apply": 6,
+    "Create": 6,
+    "Evaluate": 6,
+    "Remember": 6,
+    "Understand": 6
+  },
+  "duration_seconds": 916.9895935058594,
+  "trainable_parameters": 17607168,
+  "training_stats": {
+    "trainable_parameters": 17607168,
+    "trainable_param_breakdown": {
+      "lora_trainable_parameters": 17596416,
+      "score_head_trainable_parameters": 10752,
+      "total_trainable_parameters": 17607168
+    },
+    "prox_mu": 0.01,
+    "algorithm": "fedprox",
+    "optimizer_steps_completed": 10,
+    "epochs_completed": 2.0,
+    "max_steps": 10,
+    "logging_steps": 50
+  },
+  "update_bytes": 70546011,
+  "update_hash": "12527a154c4335097eefc8e0dc02163fe3e633df24403e1e74daa20d62e74af8",
+  "submission": {
+    "accepted": true,
+    "round_id": 1,
+    "update_count": 1,
+    "quorum": 2,
+    "round_status": "collecting"
+  }
+}

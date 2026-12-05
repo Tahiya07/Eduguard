@@ -1,0 +1,17 @@
+{
+  "round_id": 1,
+  "status": "collecting",
+  "created_at": 1796485901,
+  "deadline": 1796493101,
+  "min_clients": 2,
+  "participants": [
+    "eg-c15f6fafea734cd0",
+    "eg-b9339bf386e24c33"
+  ],
+  "updates": [],
+  "base_checkpoint_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "base_adapter_hash": "49b5e13db9495a23c2ebea01ab4d49e2dacc4607a0f557bc16fd7fc9d2f77b7f",
+  "base_adapter_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\coordinator\\models\\global_v0000",
+  "candidate": null,
+  "evaluation": null
+}

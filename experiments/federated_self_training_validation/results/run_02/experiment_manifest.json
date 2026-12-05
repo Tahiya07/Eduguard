@@ -1,0 +1,13 @@
+{
+  "status": "aggregation_complete",
+  "started_unix": 1796415155.7602043,
+  "clients": [
+    "A",
+    "B"
+  ],
+  "training_split_only": true,
+  "validation_path": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\data\\figshare_bloom_v1_val.csv",
+  "test_set_reserved": true,
+  "simulated_confirmations": true,
+  "aggregation_seconds": 1349.0981495380402
+}

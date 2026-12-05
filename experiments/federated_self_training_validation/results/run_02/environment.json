@@ -1,0 +1,23 @@
+{
+  "python": "3.11.9",
+  "torch": "2.14.0+cpu",
+  "cuda_available": false,
+  "cuda_visible_devices": "-1",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cores": 12,
+  "torch_threads": 4,
+  "ram_total_bytes": 8286953472,
+  "ram_available_bytes": 867205120,
+  "initial_checkpoint": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+  "initial_checkpoint_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "model_bytes": 1987611883,
+  "training_config": {
+    "algorithm": "fedprox",
+    "prox_mu": 0.01,
+    "local_epochs": 2,
+    "batch_size": 2,
+    "grad_accum": 4,
+    "seed": 42,
+    "cpu_only": true
+  }
+}

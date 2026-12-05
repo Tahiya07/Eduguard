@@ -1,0 +1,18 @@
+{
+  "A": {
+    "model_version": 0,
+    "client_checkpoint_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+    "client_manifest_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+    "client_hash_matches_manifest": true,
+    "coordinator_restored_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+    "client_hash_matches_coordinator": false
+  },
+  "B": {
+    "model_version": 0,
+    "client_checkpoint_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+    "client_manifest_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+    "client_hash_matches_manifest": true,
+    "coordinator_restored_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+    "client_hash_matches_coordinator": false
+  }
+}

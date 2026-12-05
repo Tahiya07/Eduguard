@@ -1,0 +1,39 @@
+{
+  "clients": [
+    {
+      "client": "A",
+      "model_version": 0,
+      "status": "synced",
+      "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\clients\\A\\models\\federated_global_v0000",
+      "checkpoint_sha256": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+      "manifest_sha256": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+      "hash_match": true,
+      "checkpoint_bytes": 1987612222,
+      "duration_seconds": 75.70071148872375
+    },
+    {
+      "client": "B",
+      "model_version": 0,
+      "status": "synced",
+      "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\clients\\B\\models\\federated_global_v0000",
+      "checkpoint_sha256": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+      "manifest_sha256": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+      "hash_match": true,
+      "checkpoint_bytes": 1987612222,
+      "duration_seconds": 78.15579652786255
+    }
+  ],
+  "same_input_count": 2,
+  "predictions": {
+    "A": [
+      "Apply",
+      "Create"
+    ],
+    "B": [
+      "Apply",
+      "Create"
+    ]
+  },
+  "prediction_consistent": true,
+  "note": "The actual candidate failed regression; only the previously approved Round-20 checkpoint was synchronized."
+}

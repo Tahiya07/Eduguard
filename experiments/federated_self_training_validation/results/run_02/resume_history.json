@@ -1,0 +1,17 @@
+{
+  "prior_outputs_found": [
+    "evidence_audit.md",
+    "client_data_manifest.csv",
+    "environment.json",
+    "registration.json",
+    "round.json",
+    "coordinator/coordinator.json",
+    "two simulated client label stores"
+  ],
+  "prior_model_training_completed": false,
+  "prior_process_active_at_resume": false,
+  "prior_client_error": "GET /federated/v1/client/round returned 422 because ClientEligibility is parsed as a required request body while the production client sends query parameters.",
+  "first_runner_launch_error": "ModuleNotFoundError: No module named 'backend'; fixed by adding repository root to sys.path.",
+  "preserved_existing_coordinator_round": true,
+  "resumed_using_direct_production_eligibility_method": true
+}

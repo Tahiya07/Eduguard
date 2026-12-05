@@ -1,0 +1,26 @@
+{
+  "eg-c15f6fafea734cd0": {
+    "client_id": "eg-c15f6fafea734cd0",
+    "display_name": "Run 03 simulated client A",
+    "token_hash": "25e61258195a2a03c64cf2b579e2cc67b68cc1b5beb5ce659e5a5af3559b372b",
+    "registered_at": 1796485619,
+    "last_seen": 1796492462,
+    "minimum_examples": 30,
+    "levels_required": 2,
+    "revoked": false,
+    "eligible_examples": 90,
+    "eligible_levels": 6
+  },
+  "eg-b9339bf386e24c33": {
+    "client_id": "eg-b9339bf386e24c33",
+    "display_name": "Run 03 simulated client B",
+    "token_hash": "7a905b24c3ecf436d0e504454ae67adfba5850f702c05ae833d2ac4ea27eb5e0",
+    "registered_at": 1796485619,
+    "last_seen": 1796492543,
+    "minimum_examples": 30,
+    "levels_required": 2,
+    "revoked": false,
+    "eligible_examples": 90,
+    "eligible_levels": 6
+  }
+}

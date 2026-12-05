@@ -1,0 +1,11 @@
+{
+  "http_status": 200,
+  "response": {
+    "model_version": 0,
+    "adapter_hash": "49b5e13db9495a23c2ebea01ab4d49e2dacc4607a0f557bc16fd7fc9d2f77b7f"
+  },
+  "restored_version": 0,
+  "restored_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "original_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "hash_restored": true
+}

@@ -1,0 +1,34 @@
+{
+  "format": "eduguard_live_federation_v1",
+  "model_version": 0,
+  "base_model_dir": null,
+  "base_checkpoint_hash": null,
+  "current_adapter_dir": null,
+  "current_adapter_hash": null,
+  "current_merged_dir": null,
+  "current_merged_hash": null,
+  "round": {
+    "round_id": 1,
+    "status": "collecting",
+    "created_at": 1796415381,
+    "deadline": 1796418981,
+    "min_clients": 2,
+    "participants": [],
+    "updates": [
+      {
+        "client_id": "eg-1a1b5c416d814097",
+        "n_samples": 36,
+        "file": "eg-1a1b5c416d814097.json",
+        "submitted_at": 1796415382,
+        "sha256": "12527a154c4335097eefc8e0dc02163fe3e633df24403e1e74daa20d62e74af8"
+      }
+    ],
+    "base_checkpoint_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+    "base_adapter_hash": "f0d87be6f9cc72c2d4d676ab6ccc72426433ca7456a030105f6d28e9a33e2db3",
+    "base_adapter_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\coordinator\\models\\global_v0000",
+    "candidate": null,
+    "evaluation": null
+  },
+  "history": [],
+  "previous_versions": []
+}

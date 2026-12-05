@@ -1,0 +1,87 @@
+{
+  "initial_round20": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "candidate": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230",
+  "active_model_version": 0,
+  "active_global_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "lifecycle": {
+    "candidate_passed": true,
+    "approved": true,
+    "teacher_rejection": {
+      "http_status": 200,
+      "response": {
+        "rejected": true,
+        "round_id": 1,
+        "model_version": 0,
+        "reason": "Run 03 isolated teacher rejection exercise."
+      },
+      "probe_status": "teacher_rejected",
+      "main_candidate_unchanged": true
+    },
+    "sync": [
+      {
+        "client": "A",
+        "model_version": 1,
+        "checkpoint_hash": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230",
+        "manifest_hash": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230",
+        "matches_manifest": true,
+        "matches_coordinator": true,
+        "duration_seconds": 808.1470417976379,
+        "checkpoint_bytes": 1987612222
+      },
+      {
+        "client": "B",
+        "model_version": 1,
+        "checkpoint_hash": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230",
+        "manifest_hash": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230",
+        "matches_manifest": true,
+        "matches_coordinator": true,
+        "duration_seconds": 107.0678768157959,
+        "checkpoint_bytes": 1987612222
+      },
+      {
+        "client": "A",
+        "after_rollback": true,
+        "model_version": 0,
+        "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\A\\models\\federated_global_v0000"
+      },
+      {
+        "client": "B",
+        "after_rollback": true,
+        "model_version": 0,
+        "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\models\\federated_global_v0000"
+      }
+    ],
+    "rollback": {
+      "http_status": 200,
+      "response": {
+        "model_version": 0,
+        "adapter_hash": "49b5e13db9495a23c2ebea01ab4d49e2dacc4607a0f557bc16fd7fc9d2f77b7f"
+      },
+      "restored_version": 0,
+      "restored_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+      "original_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+      "hash_restored": true
+    },
+    "promotion": {
+      "model_version": 1,
+      "adapter_hash": "19ee40fbe387e0e59422f823d7caf420a7f37d50ba85f82c300e37764d54804e",
+      "checkpoint": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\coordinator\\models\\global_v0001_merged",
+      "rollback_available": true
+    },
+    "sync_hashes_consistent": true,
+    "prediction_consistency": {
+      "same_validation_inputs": 2,
+      "predictions": {
+        "A": [
+          "Apply",
+          "Create"
+        ],
+        "B": [
+          "Apply",
+          "Create"
+        ]
+      },
+      "consistent": true
+    }
+  }
+}

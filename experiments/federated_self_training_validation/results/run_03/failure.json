@@ -1,0 +1,10 @@
+{
+  "client_round_api_422_fixed": true,
+  "legacy_body_compatibility_tested": true,
+  "regression_checks_unchanged": {
+    "accuracy": 0.02,
+    "macro_f1": 0.03,
+    "qwk": 0.03
+  },
+  "test_split_read": false
+}

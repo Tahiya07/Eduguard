@@ -1,0 +1,3 @@
+client,examples,optimizer_steps,passes,fedprox_mu,train_loss_after,duration_seconds,update_bytes,before_loss,peak_rss
+A,90,24,2,0.01,1.862,2467.640463590622,70546011,not measured,not measured per client
+B,90,24,2,0.01,1.706,1836.3675589561462,70546011,not measured,not measured per client

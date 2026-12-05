@@ -1,0 +1,14 @@
+{
+  "A": {
+    "max_abs_parameter_change": 0.00025011831894516945,
+    "l2_parameter_change": 0.39530934968411086,
+    "changed_parameter_tensors": 337,
+    "tensor_count": 338
+  },
+  "B": {
+    "max_abs_parameter_change": 0.0002503336581867188,
+    "l2_parameter_change": 0.3569509862964137,
+    "changed_parameter_tensors": 337,
+    "tensor_count": 338
+  }
+}

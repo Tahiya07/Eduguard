@@ -1,0 +1,6 @@
+{
+  "error_type": "ModuleNotFoundError",
+  "error": "No module named 'backend'",
+  "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\run_validation.py\", line 167, in <module>\n    try: main()\n         ^^^^^^\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\run_validation.py\", line 37, in main\n    from backend.config import ROOT as APP_ROOT, settings\nModuleNotFoundError: No module named 'backend'\n",
+  "at_unix": 1796411528.8427799
+}

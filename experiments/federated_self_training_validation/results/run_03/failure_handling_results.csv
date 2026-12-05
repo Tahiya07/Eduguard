@@ -1,0 +1,12 @@
+scenario,outcome,evidence_run,evidence_type,details
+below_minimum,blocked,run_02,protocol-level production function test,This client needs at least 30 unique confirmed examples.
+duplicate_question,counted_once,run_02,protocol-level production function test,
+duplicate_submission,rejected,run_02,protocol-level production function test,Duplicate update from this client was rejected.
+stale_hash,rejected,run_02,protocol-level production function test,Update was trained against a different base checkpoint.
+invalid_update,rejected,run_02,protocol-level production function test,Update payload integrity check failed.
+insufficient_quorum,blocked,run_02,protocol-level production function test,Round quorum was not reached; candidate aggregation is blocked.
+one_client_disconnect,round_incomplete,run_02,protocol-level production function test,
+regression-failing actual candidate blocks approval,blocked HTTP 422; not promoted,run_02,actual model evaluation + production API,Run02 candidate exceeded accuracy regression limit.
+synchronization failure retains prior active pointer,retained,run_02,production client failure path,Loopback connection refused; active version remained 0.
+passing candidate teacher rejection,teacher_rejected HTTP 200,run_03,actual evaluated model in isolated coordinator state copy,The cloned test state was isolated so the actual passing candidate could also be approved in the main lifecycle.
+promoted-model rollback,restored exact previous checkpoint hash,run_03,actual promoted checkpoint + production rollback API,Both clients were then synchronized back to version 0; restored client hashes verified separately.

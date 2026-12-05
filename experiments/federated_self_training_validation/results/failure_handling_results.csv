@@ -1,0 +1,8 @@
+scenario,outcome,detail,stored_rows,unique_rows,update_count,quorum
+below_minimum,blocked,This client needs at least 30 unique confirmed examples.,,,,
+duplicate_question,counted_once,,2,1,,
+duplicate_submission,rejected,Duplicate update from this client was rejected.,,,,
+stale_hash,rejected,Update was trained against a different base checkpoint.,,,,
+invalid_update,rejected,Update payload integrity check failed.,,,,
+insufficient_quorum,blocked,Round quorum was not reached; candidate aggregation is blocked.,,,,
+one_client_disconnect,round_incomplete,,,,1,2

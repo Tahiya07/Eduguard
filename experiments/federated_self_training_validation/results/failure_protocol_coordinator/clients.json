@@ -1,0 +1,22 @@
+{
+  "eg-af1c9a8eded74567": {
+    "client_id": "eg-af1c9a8eded74567",
+    "display_name": "Failure probe A",
+    "token_hash": "4038ad54481f2247374a4e1cca857390463800f00dc065d9127f704da100e446",
+    "registered_at": 1796415333,
+    "last_seen": 1796415333,
+    "minimum_examples": 30,
+    "levels_required": 2,
+    "revoked": false
+  },
+  "eg-c3143d70b9ec4df0": {
+    "client_id": "eg-c3143d70b9ec4df0",
+    "display_name": "Failure probe B",
+    "token_hash": "436665ded1d516619addbf05e9cacfed7d9c5acb6047dc0fc1d88dee571aa5fc",
+    "registered_at": 1796415333,
+    "last_seen": 1796415333,
+    "minimum_examples": 30,
+    "levels_required": 2,
+    "revoked": false
+  }
+}

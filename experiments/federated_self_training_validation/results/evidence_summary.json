@@ -1,0 +1,47 @@
+{
+  "claim_classification": "simulated-client implementation validation; no real teacher participation",
+  "local_training": "actual model execution; each client's trainable tensors changed",
+  "local_parameter_changes": {
+    "A": {
+      "max_abs_parameter_change": 0.00025011831894516945,
+      "l2_parameter_change": 0.39530934968411086,
+      "changed_parameter_tensors": 337,
+      "tensor_count": 338
+    },
+    "B": {
+      "max_abs_parameter_change": 0.0002503336581867188,
+      "l2_parameter_change": 0.3569509862964137,
+      "changed_parameter_tensors": 337,
+      "tensor_count": 338
+    }
+  },
+  "data_locality": "payload inspection passed; not formal privacy",
+  "weighted_aggregation": "actual model execution; max_abs_difference 0.0",
+  "candidate_evaluation": "actual validation execution; rejected",
+  "teacher_approval": "not demonstrated for a passing candidate",
+  "teacher_rejection": "not supported; route returned 404",
+  "synchronization": "version 0 only; candidate not promoted",
+  "rollback": "not demonstrated; no previous promoted version",
+  "failure_handling": "protocol-level tests on production coordinator/store methods",
+  "test_set_used": false,
+  "validation": {
+    "initial": {
+      "accuracy": 0.8481375358166189,
+      "macro_f1": 0.8473334138734341,
+      "qwk": 0.8606432408886308
+    },
+    "candidate": {
+      "accuracy": 0.8223495702005731,
+      "macro_f1": 0.8310114785731346,
+      "qwk": 0.8521155229264856
+    },
+    "regression_passed": false
+  },
+  "limitations": [
+    "No real teacher data/users; labels simulated.",
+    "Client-round GET query/body mismatch prevented normal start_training path; unchanged production local FedProx trainer and authenticated update endpoint were exercised.",
+    "No confusion matrix, within-one-level, severe-error rate, ECE, before-loss, or stage-specific peak RAM were persisted.",
+    "No promoted candidate; promotion sync and successful rollback cannot be demonstrated.",
+    "Model updates are not formally private."
+  ]
+}

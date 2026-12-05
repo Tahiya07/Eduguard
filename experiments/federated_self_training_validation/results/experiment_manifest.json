@@ -1,0 +1,16 @@
+{
+  "status": "completed_with_unverified_stages",
+  "clients": [
+    "A",
+    "B"
+  ],
+  "examples_each": 36,
+  "round": 1,
+  "candidate": "rejected",
+  "validation_rows": 349,
+  "reserved_test_rows": 350,
+  "round_opened_unix": 1796411754,
+  "candidate_evaluated_unix": 1796415138,
+  "elapsed_round_open_to_evaluation_seconds": 3384,
+  "raw_run": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_02"
+}

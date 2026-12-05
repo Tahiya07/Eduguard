@@ -26,6 +26,7 @@ from transformers import (
     AutoTokenizer,
     DataCollatorWithPadding,
     Trainer,
+    TrainerCallback,
     TrainingArguments,
 )
 
@@ -111,9 +112,9 @@ class _WeightedTrainer(Trainer):
         return (loss, outputs) if return_outputs else loss
 
 
-def _resolve_training_precision() -> tuple[torch.dtype, bool, bool]:
+def _resolve_training_precision(force_cpu: bool = False) -> tuple[torch.dtype, bool, bool]:
     """Return (model_dtype, trainer_fp16, trainer_bf16) with mutually compatible settings."""
-    if not torch.cuda.is_available():
+    if force_cpu or not torch.cuda.is_available():
         return torch.float32, False, False
     # bf16 avoids GradScaler and is stable for LoRA on modern NVIDIA GPUs.
     if torch.cuda.is_bf16_supported():
@@ -122,12 +123,12 @@ def _resolve_training_precision() -> tuple[torch.dtype, bool, bool]:
     return torch.float32, True, False
 
 
-def _load_model_stack(config: FederatedLoraConfig, global_dir: Path | None):
+def _load_model_stack(config: FederatedLoraConfig, global_dir: Path | None, *, force_cpu: bool = False):
     tokenizer = AutoTokenizer.from_pretrained(config.base_model, trust_remote_code=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    model_dtype, _, _ = _resolve_training_precision()
+    model_dtype, _, _ = _resolve_training_precision(force_cpu)
     base = AutoModelForSequenceClassification.from_pretrained(
         config.base_model,
         num_labels=len(BLOOM_LABELS),
@@ -152,13 +153,16 @@ def train_local_adapter(
     df: pd.DataFrame,
     config: FederatedLoraConfig,
     global_dir: Path | None,
+    *,
+    force_cpu: bool = False,
+    progress_callback=None,
 ) -> tuple[dict, int, dict]:
     random.seed(config.seed)
     np.random.seed(config.seed)
     torch.manual_seed(config.seed)
 
     print("[client] stage=model_load start", flush=True)
-    tokenizer, model = _load_model_stack(config, global_dir)
+    tokenizer, model = _load_model_stack(config, global_dir, force_cpu=force_cpu)
     print("[client] stage=model_load complete", flush=True)
     global_named = {
         name: param.detach().cpu().clone()
@@ -190,7 +194,7 @@ def train_local_adapter(
         print(f"[client] FedProx mu={prox_mu}")
 
     cache_dir = ROOT / "artifacts" / "federated" / "_client_cache"
-    _, use_fp16, use_bf16 = _resolve_training_precision()
+    _, use_fp16, use_bf16 = _resolve_training_precision(force_cpu)
 
     optimizer_steps_per_epoch = math.ceil(
         len(ds) / (config.batch_size * config.grad_accum)
@@ -215,6 +219,7 @@ def train_local_adapter(
         report_to="none",
         fp16=use_fp16,
         bf16=use_bf16,
+        use_cpu=force_cpu,
         dataloader_pin_memory=torch.cuda.is_available(),
         remove_unused_columns=False,
         seed=config.seed,
@@ -230,6 +235,12 @@ def train_local_adapter(
         prox_mu=prox_mu,
         global_params=global_named if prox_mu > 0 else None,
     )
+    if progress_callback:
+        class _ProgressCallback(TrainerCallback):
+            def on_step_end(self, args, state, control, **kwargs):
+                progress_callback(int(state.global_step), int(state.max_steps), "CPU FedProx local training")
+                return control
+        trainer.add_callback(_ProgressCallback())
     print(
         f"[client] stage=trainer_train start rows={len(ds)} "
         f"epochs={config.local_epochs} batch_size={config.batch_size} "

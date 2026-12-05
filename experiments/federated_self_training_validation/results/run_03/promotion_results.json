@@ -1,0 +1,7 @@
+{
+  "approved": true,
+  "model_version": 1,
+  "coordinator_checkpoint": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\coordinator\\models\\global_v0001_merged",
+  "previous_version_retained": true,
+  "active_hash": "014b46d116e0e042ecf97979434c385c3978029f487de6885c617fb7afeab230"
+}

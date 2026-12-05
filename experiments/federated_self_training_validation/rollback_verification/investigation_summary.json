@@ -1,0 +1,19 @@
+{
+  "finding": "Run 03 v0 directory hash mismatch is metadata serialization only; model tensors are bitwise identical.",
+  "coordinator_directory_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+  "client_A_directory_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+  "client_B_directory_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+  "canonical_model_state_sha256_all_three": "1f468e7934d3a4b437c74bcd7d2e1eab7c276679ec8942a368f0b1b9c58f5377",
+  "tensor_count": 291,
+  "scalar_values_compared_per_client": 494038144,
+  "different_tensor_count": 0,
+  "different_scalar_count": 0,
+  "maximum_absolute_difference": 0.0,
+  "maximum_relative_difference": 0.0,
+  "adapter_archives_match_coordinator": true,
+  "active_pointers_version_zero": true,
+  "prediction_recheck_validation_inputs": 2,
+  "test_set_read": false,
+  "training_or_aggregation_rerun": false,
+  "production_sync_or_rollback_behavior_changed": false
+}

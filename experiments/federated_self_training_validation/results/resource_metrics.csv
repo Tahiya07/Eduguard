@@ -1,0 +1,6 @@
+stage,seconds,update_bytes,sampled_private_bytes,note
+local_train_A,916.9895935058594,70546011,not captured per stage,
+local_train_B,605.4189910888672,70546011,not captured per stage,
+aggregate_merge_validation,1349.0981495380402,,9499684864,sampled private commit; not confirmed peak physical RAM
+sync_A,75.70071148872375,,,
+sync_B,78.15579652786255,,,

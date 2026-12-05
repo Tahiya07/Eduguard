@@ -1,0 +1,26 @@
+{
+  "eg-6cdeec5f367e41b9": {
+    "client_id": "eg-6cdeec5f367e41b9",
+    "display_name": "Simulated Client A",
+    "token_hash": "4bac3cef2c8a525ac4d07795da74452596720828e4f5b31bf61e9eefff0bbe0b",
+    "registered_at": 1796411588,
+    "last_seen": 1796415389,
+    "minimum_examples": 30,
+    "levels_required": 2,
+    "revoked": false,
+    "eligible_examples": 36,
+    "eligible_levels": 6
+  },
+  "eg-6cf9a0eb096a4040": {
+    "client_id": "eg-6cf9a0eb096a4040",
+    "display_name": "Simulated Client B",
+    "token_hash": "7a9ce8858dbf1c1ed1c9324ddb60412456d8c90e76ce47f42f1735283f5c0ffc",
+    "registered_at": 1796411588,
+    "last_seen": 1796415472,
+    "minimum_examples": 30,
+    "levels_required": 2,
+    "revoked": false,
+    "eligible_examples": 36,
+    "eligible_levels": 6
+  }
+}

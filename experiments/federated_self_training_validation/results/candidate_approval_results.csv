@@ -1,0 +1,2 @@
+http_status,promoted,detail,candidate_status,regression_passed,manual_teacher_reject_http_status
+422,False,Only a candidate that passed evaluation can be approved.,rejected,False,404

@@ -1,0 +1,20 @@
+[
+  {
+    "client_id": "eg-6cdeec5f367e41b9",
+    "round": 1,
+    "n_samples": 36,
+    "serialized_update_bytes": 70546011,
+    "sha256_plaintext": "12527a154c4335097eefc8e0dc02163fe3e633df24403e1e74daa20d62e74af8",
+    "base_checkpoint_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+    "base_adapter_hash": "f0d87be6f9cc72c2d4d676ab6ccc72426433ca7456a030105f6d28e9a33e2db3"
+  },
+  {
+    "client_id": "eg-6cf9a0eb096a4040",
+    "round": 1,
+    "n_samples": 36,
+    "serialized_update_bytes": 70546011,
+    "sha256_plaintext": "7ee2bac32bc2684e7f1af36f4609a2ccdfbaf651a5b9f6b9f812b8de9891b7d8",
+    "base_checkpoint_hash": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+    "base_adapter_hash": "f0d87be6f9cc72c2d4d676ab6ccc72426433ca7456a030105f6d28e9a33e2db3"
+  }
+]

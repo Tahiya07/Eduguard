@@ -1,0 +1,58 @@
+{
+  "observed_candidate_regression": {
+    "accuracy_drop": 0.025787965616045794,
+    "configured_accuracy_drop_limit": 0.02,
+    "macro_f1_drop": 0.01632193530029946,
+    "qwk_drop": 0.008527717962145132,
+    "per_class_f1_delta": {
+      "Remember": -0.06798551128448027,
+      "Understand": -0.038501140436624226,
+      "Apply": -0.01323345817727839,
+      "Analyze": -0.004244645957939386,
+      "Evaluate": 0.03782918667248647,
+      "Create": -0.011796042617960523
+    }
+  },
+  "run02_local_data": {
+    "examples_each": 36,
+    "class_distribution_each": {
+      "Remember": 6,
+      "Understand": 6,
+      "Apply": 6,
+      "Analyze": 6,
+      "Evaluate": 6,
+      "Create": 6
+    },
+    "optimizer_steps_each": 10,
+    "epochs": 2,
+    "learning_rate": 5e-05,
+    "prox_mu": 0.01,
+    "reported_final_train_loss": {
+      "A": 1.413,
+      "B": 1.683
+    },
+    "parameter_changes": {
+      "A": {
+        "max_abs_parameter_change": 0.00025011831894516945,
+        "l2_parameter_change": 0.39530934968411086,
+        "changed_parameter_tensors": 337,
+        "tensor_count": 338
+      },
+      "B": {
+        "max_abs_parameter_change": 0.0002503336581867188,
+        "l2_parameter_change": 0.3569509862964137,
+        "changed_parameter_tensors": 337,
+        "tensor_count": 338
+      }
+    }
+  },
+  "source_training_split_class_counts": {
+    "Understand": 640,
+    "Remember": 225,
+    "Evaluate": 199,
+    "Apply": 199,
+    "Analyze": 192,
+    "Create": 176
+  },
+  "diagnosis": "Likely small-sample/class-mixture mismatch: run_02 assigned 16.7% of each local shard to each class while Understand is about 39.2% of the original training split and 39.3% of validation. Candidate Remember precision fell 0.1496 while recall rose 0.0417; this suggests extra predictions assigned to Remember. Larger, source-proportional shards are a controlled diagnostic, not proof of cause. The learning rate/config and regression thresholds are unchanged in run_03."
+}

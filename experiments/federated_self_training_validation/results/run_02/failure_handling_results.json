@@ -1,0 +1,39 @@
+[
+  {
+    "scenario": "below_minimum",
+    "outcome": "blocked",
+    "detail": "This client needs at least 30 unique confirmed examples."
+  },
+  {
+    "scenario": "duplicate_question",
+    "stored_rows": 2,
+    "unique_rows": 1,
+    "outcome": "counted_once"
+  },
+  {
+    "scenario": "duplicate_submission",
+    "outcome": "rejected",
+    "detail": "Duplicate update from this client was rejected."
+  },
+  {
+    "scenario": "stale_hash",
+    "outcome": "rejected",
+    "detail": "Update was trained against a different base checkpoint."
+  },
+  {
+    "scenario": "invalid_update",
+    "outcome": "rejected",
+    "detail": "Update payload integrity check failed."
+  },
+  {
+    "scenario": "insufficient_quorum",
+    "outcome": "blocked",
+    "detail": "Round quorum was not reached; candidate aggregation is blocked."
+  },
+  {
+    "scenario": "one_client_disconnect",
+    "outcome": "round_incomplete",
+    "update_count": 1,
+    "quorum": 2
+  }
+]

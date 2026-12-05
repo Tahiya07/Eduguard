@@ -1,0 +1,14 @@
+{
+  "eg-c15f6fafea734cd0": {
+    "max_abs_parameter_change": 0.0005540454294532537,
+    "l2_parameter_change": 0.7082232734669519,
+    "changed_tensor_count": 337,
+    "tensor_count": 338
+  },
+  "eg-b9339bf386e24c33": {
+    "max_abs_parameter_change": 0.0005517062963917851,
+    "l2_parameter_change": 0.7044504751381706,
+    "changed_tensor_count": 337,
+    "tensor_count": 338
+  }
+}

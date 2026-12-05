@@ -1,0 +1,10 @@
+{
+  "run": "run_03",
+  "workflow_completed": true,
+  "unexpected_process_error_observed": false,
+  "training_or_evaluation_oom_observed": false,
+  "known_api_failure": "The earlier GET client-round HTTP 422 was caused by query-vs-body contract mismatch; fixed compatibly and regression-tested.",
+  "candidate_regression": "Candidate passed unchanged validation thresholds.",
+  "rollback": "Coordinator restored prior version and exact hash; clients resynchronized version 0, but their merged checkpoint hash differs from the coordinator's v0 merged hash.",
+  "test_split_read": false
+}

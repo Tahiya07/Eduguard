@@ -1,0 +1,15 @@
+{
+  "local_training_seconds": {
+    "A": 2467.640463590622,
+    "B": 1836.3675589561462
+  },
+  "candidate_aggregation_and_validation_seconds": 1287.5260972976685,
+  "peak_rss_bytes_sampled": 3782041600,
+  "sync_seconds": {
+    "A": 808.1470417976379,
+    "B": 107.0678768157959
+  },
+  "cpu_simulation": "sequential on one host",
+  "total_experiment_wall_seconds": 6992.7109125,
+  "total_experiment_wall_basis": "First result creation to completed manifest timestamp; sequential same-host simulation"
+}

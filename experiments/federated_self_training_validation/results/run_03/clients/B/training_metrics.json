@@ -1,0 +1,64 @@
+{
+  "client": "B",
+  "examples": 90,
+  "duration_seconds": 1836.3675589561462,
+  "training_status": {
+    "state": "update_ready",
+    "started_at": 1796488371.1861258,
+    "message": "Local training finished. Review the update details, then submit it to the coordinator.",
+    "client_id": "eg-b9339bf386e24c33",
+    "round_id": 1,
+    "error": null,
+    "result": {
+      "round_id": 1,
+      "examples": 90,
+      "update_sha256": "ab6a6ce3f1b8fd572e2eea964b976e0a8c48d0c637f7c18da01dc3dd0126341e",
+      "update_bytes": 70546011
+    },
+    "step": 24,
+    "total": 24,
+    "finished_at": 1796490204.5989537,
+    "pending_update": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\rounds\\live_round_0001_9a6b7d8f\\update.json",
+    "pending_server": "http://127.0.0.1:51781",
+    "pending_client_id": "eg-b9339bf386e24c33",
+    "elapsed_seconds": 1833
+  },
+  "submission_status": {
+    "state": "complete",
+    "started_at": 1796488371.1861258,
+    "message": "Update accepted by the coordinator.",
+    "client_id": "eg-b9339bf386e24c33",
+    "round_id": 1,
+    "error": null,
+    "result": {
+      "round_id": 1,
+      "examples": 90,
+      "update_sha256": "ab6a6ce3f1b8fd572e2eea964b976e0a8c48d0c637f7c18da01dc3dd0126341e",
+      "update_bytes": 70546011,
+      "submission": {
+        "accepted": true,
+        "round_id": 1,
+        "update_count": 2,
+        "quorum": 2,
+        "round_status": "ready"
+      }
+    },
+    "step": 24,
+    "total": 24,
+    "finished_at": 1796490207.514306,
+    "pending_update": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\rounds\\live_round_0001_9a6b7d8f\\update.json",
+    "pending_server": "http://127.0.0.1:51781",
+    "pending_client_id": "eg-b9339bf386e24c33",
+    "elapsed_seconds": 1836
+  },
+  "update_bytes": 70546011,
+  "update_sha256": "ab6a6ce3f1b8fd572e2eea964b976e0a8c48d0c637f7c18da01dc3dd0126341e",
+  "class_distribution": {
+    "Understand": 35,
+    "Remember": 12,
+    "Apply": 11,
+    "Analyze": 11,
+    "Evaluate": 11,
+    "Create": 10
+  }
+}

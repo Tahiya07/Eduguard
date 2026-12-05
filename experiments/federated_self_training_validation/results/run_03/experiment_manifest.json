@@ -1,0 +1,13 @@
+{
+  "run": "run_03",
+  "status": "completed",
+  "ended_unix": 1796492611.3911955,
+  "client_count": 2,
+  "examples_per_client": 90,
+  "validation_rows": 349,
+  "test_split_read": false,
+  "candidate_status": "approved",
+  "model_version_after_lifecycle": 0,
+  "total_simulated_client_training_seconds": 4304.008022546768,
+  "aggregation_validation_seconds": 1287.5260972976685
+}

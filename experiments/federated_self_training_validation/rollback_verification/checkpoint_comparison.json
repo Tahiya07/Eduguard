@@ -1,0 +1,6224 @@
+{
+  "run": "run_03 rollback v0 forensic comparison",
+  "cuda_visible_devices": "-1",
+  "checkpoint_directories": {
+    "coordinator_restored_v0": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+    "client_A_synced_v0": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\A\\models\\federated_global_v0000",
+    "client_B_synced_v0": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\models\\federated_global_v0000"
+  },
+  "directory_hashes": {
+    "coordinator_restored_v0": "22e2c7cba312ddb79d832bb4dda2c62bc251b8221869eeab0b66f3a67d52bbbe",
+    "client_A_synced_v0": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811",
+    "client_B_synced_v0": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811"
+  },
+  "files": {
+    "coordinator_restored_v0": {
+      "chat_template.jinja": {
+        "bytes": 2561,
+        "sha256": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6"
+      },
+      "config.json": {
+        "bytes": 1642,
+        "sha256": "c63fbd9a5ee0687c400b809b99b21e9a3b9e2715ecdb37db09da298bcda1a41b"
+      },
+      "model.safetensors": {
+        "bytes": 1976185064,
+        "sha256": "0910412cb06227be0baa7e6aadebe56952f81ad2815722a735dc2ad3d640f29e"
+      },
+      "tokenizer.json": {
+        "bytes": 11421892,
+        "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+      },
+      "tokenizer_config.json": {
+        "bytes": 724,
+        "sha256": "154e5ff1e7c152d964edf30da854ea62465c767719ac8e97e58babf2d4fa9079"
+      }
+    },
+    "client_A_synced_v0": {
+      "chat_template.jinja": {
+        "bytes": 2561,
+        "sha256": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6"
+      },
+      "config.json": {
+        "bytes": 1642,
+        "sha256": "b30e66cb90991a65eec204134a2c12c3126a2843fb34dacf18c21e01ae13c8ba"
+      },
+      "federated_version.json": {
+        "bytes": 341,
+        "sha256": "56c1136e94fbecaff10f37d79acbc24c9131b8a9d840d65f5c82bdad78b72c92"
+      },
+      "model.safetensors": {
+        "bytes": 1976185064,
+        "sha256": "0910412cb06227be0baa7e6aadebe56952f81ad2815722a735dc2ad3d640f29e"
+      },
+      "tokenizer.json": {
+        "bytes": 11421892,
+        "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+      },
+      "tokenizer_config.json": {
+        "bytes": 722,
+        "sha256": "b3d4aae9670f7c2de3e3b32675b0118e7e7b517544f5ab32efe04bd74f2238c1"
+      }
+    },
+    "client_B_synced_v0": {
+      "chat_template.jinja": {
+        "bytes": 2561,
+        "sha256": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6"
+      },
+      "config.json": {
+        "bytes": 1642,
+        "sha256": "b30e66cb90991a65eec204134a2c12c3126a2843fb34dacf18c21e01ae13c8ba"
+      },
+      "federated_version.json": {
+        "bytes": 341,
+        "sha256": "ca24152e445b68f2f24ae831b8017998a5252e04e40e532996fe6b3c512cd62b"
+      },
+      "model.safetensors": {
+        "bytes": 1976185064,
+        "sha256": "0910412cb06227be0baa7e6aadebe56952f81ad2815722a735dc2ad3d640f29e"
+      },
+      "tokenizer.json": {
+        "bytes": 11421892,
+        "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+      },
+      "tokenizer_config.json": {
+        "bytes": 722,
+        "sha256": "b3d4aae9670f7c2de3e3b32675b0118e7e7b517544f5ab32efe04bd74f2238c1"
+      }
+    }
+  },
+  "configurations": {
+    "coordinator_restored_v0": {
+      "sha256": "c63fbd9a5ee0687c400b809b99b21e9a3b9e2715ecdb37db09da298bcda1a41b",
+      "config": {
+        "architectures": [
+          "Qwen2ForSequenceClassification"
+        ],
+        "attention_dropout": 0.0,
+        "bos_token_id": 151643,
+        "dtype": "float32",
+        "eos_token_id": 151645,
+        "hidden_act": "silu",
+        "hidden_size": 896,
+        "id2label": {
+          "0": "Remember",
+          "1": "Understand",
+          "2": "Apply",
+          "3": "Analyze",
+          "4": "Evaluate",
+          "5": "Create"
+        },
+        "initializer_range": 0.02,
+        "intermediate_size": 4864,
+        "label2id": {
+          "Analyze": 3,
+          "Apply": 2,
+          "Create": 5,
+          "Evaluate": 4,
+          "Remember": 0,
+          "Understand": 1
+        },
+        "layer_types": [
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention"
+        ],
+        "max_position_embeddings": 32768,
+        "max_window_layers": 21,
+        "model_type": "qwen2",
+        "num_attention_heads": 14,
+        "num_hidden_layers": 24,
+        "num_key_value_heads": 2,
+        "pad_token_id": null,
+        "rms_norm_eps": 1e-06,
+        "rope_parameters": {
+          "rope_theta": 1000000.0,
+          "rope_type": "default"
+        },
+        "sliding_window": null,
+        "tie_word_embeddings": true,
+        "transformers_version": "5.16.1",
+        "use_cache": true,
+        "use_sliding_window": false,
+        "vocab_size": 151936
+      }
+    },
+    "client_A_synced_v0": {
+      "sha256": "b30e66cb90991a65eec204134a2c12c3126a2843fb34dacf18c21e01ae13c8ba",
+      "config": {
+        "architectures": [
+          "Qwen2ForSequenceClassification"
+        ],
+        "attention_dropout": 0.0,
+        "bos_token_id": 151643,
+        "dtype": "float32",
+        "eos_token_id": 151645,
+        "hidden_act": "silu",
+        "hidden_size": 896,
+        "id2label": {
+          "0": "Remember",
+          "1": "Understand",
+          "2": "Apply",
+          "3": "Analyze",
+          "4": "Evaluate",
+          "5": "Create"
+        },
+        "initializer_range": 0.02,
+        "intermediate_size": 4864,
+        "label2id": {
+          "Analyze": 3,
+          "Apply": 2,
+          "Create": 5,
+          "Evaluate": 4,
+          "Remember": 0,
+          "Understand": 1
+        },
+        "layer_types": [
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention"
+        ],
+        "max_position_embeddings": 32768,
+        "max_window_layers": 21,
+        "model_type": "qwen2",
+        "num_attention_heads": 14,
+        "num_hidden_layers": 24,
+        "num_key_value_heads": 2,
+        "pad_token_id": null,
+        "rms_norm_eps": 1e-06,
+        "rope_parameters": {
+          "rope_theta": 1000000.0,
+          "rope_type": "default"
+        },
+        "sliding_window": null,
+        "tie_word_embeddings": true,
+        "transformers_version": "5.17.0",
+        "use_cache": true,
+        "use_sliding_window": false,
+        "vocab_size": 151936
+      }
+    },
+    "client_B_synced_v0": {
+      "sha256": "b30e66cb90991a65eec204134a2c12c3126a2843fb34dacf18c21e01ae13c8ba",
+      "config": {
+        "architectures": [
+          "Qwen2ForSequenceClassification"
+        ],
+        "attention_dropout": 0.0,
+        "bos_token_id": 151643,
+        "dtype": "float32",
+        "eos_token_id": 151645,
+        "hidden_act": "silu",
+        "hidden_size": 896,
+        "id2label": {
+          "0": "Remember",
+          "1": "Understand",
+          "2": "Apply",
+          "3": "Analyze",
+          "4": "Evaluate",
+          "5": "Create"
+        },
+        "initializer_range": 0.02,
+        "intermediate_size": 4864,
+        "label2id": {
+          "Analyze": 3,
+          "Apply": 2,
+          "Create": 5,
+          "Evaluate": 4,
+          "Remember": 0,
+          "Understand": 1
+        },
+        "layer_types": [
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention",
+          "full_attention"
+        ],
+        "max_position_embeddings": 32768,
+        "max_window_layers": 21,
+        "model_type": "qwen2",
+        "num_attention_heads": 14,
+        "num_hidden_layers": 24,
+        "num_key_value_heads": 2,
+        "pad_token_id": null,
+        "rms_norm_eps": 1e-06,
+        "rope_parameters": {
+          "rope_theta": 1000000.0,
+          "rope_type": "default"
+        },
+        "sliding_window": null,
+        "tie_word_embeddings": true,
+        "transformers_version": "5.17.0",
+        "use_cache": true,
+        "use_sliding_window": false,
+        "vocab_size": 151936
+      }
+    }
+  },
+  "canonical_model_state_hashes": {
+    "coordinator_restored_v0": {
+      "sha256": "1f468e7934d3a4b437c74bcd7d2e1eab7c276679ec8942a368f0b1b9c58f5377",
+      "tensor_count": 291,
+      "key_shapes_dtypes": {
+        "model.embed_tokens.weight": {
+          "shape": [
+            151936,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.norm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "score.weight": {
+          "shape": [
+            6,
+            896
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "client_A_synced_v0": {
+      "sha256": "1f468e7934d3a4b437c74bcd7d2e1eab7c276679ec8942a368f0b1b9c58f5377",
+      "tensor_count": 291,
+      "key_shapes_dtypes": {
+        "model.embed_tokens.weight": {
+          "shape": [
+            151936,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.norm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "score.weight": {
+          "shape": [
+            6,
+            896
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    },
+    "client_B_synced_v0": {
+      "sha256": "1f468e7934d3a4b437c74bcd7d2e1eab7c276679ec8942a368f0b1b9c58f5377",
+      "tensor_count": 291,
+      "key_shapes_dtypes": {
+        "model.embed_tokens.weight": {
+          "shape": [
+            151936,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.0.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.1.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.10.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.11.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.12.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.13.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.14.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.15.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.16.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.17.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.18.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.19.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.2.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.20.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.21.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.22.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.23.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.3.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.4.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.5.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.6.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.7.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.8.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.input_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.down_proj.weight": {
+          "shape": [
+            896,
+            4864
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.gate_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.mlp.up_proj.weight": {
+          "shape": [
+            4864,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.post_attention_layernorm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.k_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.k_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.o_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.q_proj.bias": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.q_proj.weight": {
+          "shape": [
+            896,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.v_proj.bias": {
+          "shape": [
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.layers.9.self_attn.v_proj.weight": {
+          "shape": [
+            128,
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "model.norm.weight": {
+          "shape": [
+            896
+          ],
+          "dtype": "torch.float32"
+        },
+        "score.weight": {
+          "shape": [
+            6,
+            896
+          ],
+          "dtype": "torch.float32"
+        }
+      }
+    }
+  },
+  "tensor_comparisons": {
+    "coordinator_vs_A": {
+      "left": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged\\model.safetensors",
+      "right": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\A\\models\\federated_global_v0000\\model.safetensors",
+      "left_tensor_count": 291,
+      "right_tensor_count": 291,
+      "missing_on_right": [],
+      "missing_on_left": [],
+      "compared_tensor_count": 291,
+      "incompatible_tensors": [],
+      "compared_scalar_count": 494038144,
+      "changed_tensor_count": 0,
+      "differing_scalar_count": 0,
+      "bitwise_tensor_equivalent": true,
+      "maximum_absolute_difference": 0.0,
+      "maximum_relative_difference": 0.0,
+      "largest_changed_tensors": []
+    },
+    "coordinator_vs_B": {
+      "left": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged\\model.safetensors",
+      "right": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\models\\federated_global_v0000\\model.safetensors",
+      "left_tensor_count": 291,
+      "right_tensor_count": 291,
+      "missing_on_right": [],
+      "missing_on_left": [],
+      "compared_tensor_count": 291,
+      "incompatible_tensors": [],
+      "compared_scalar_count": 494038144,
+      "changed_tensor_count": 0,
+      "differing_scalar_count": 0,
+      "bitwise_tensor_equivalent": true,
+      "maximum_absolute_difference": 0.0,
+      "maximum_relative_difference": 0.0,
+      "largest_changed_tensors": []
+    }
+  },
+  "tokenizer_file_hash_comparisons": {
+    "tokenizer.json": {
+      "coordinator_restored_v0": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+      "client_A_synced_v0": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+      "client_B_synced_v0": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+    },
+    "tokenizer_config.json": {
+      "coordinator_restored_v0": "154e5ff1e7c152d964edf30da854ea62465c767719ac8e97e58babf2d4fa9079",
+      "client_A_synced_v0": "b3d4aae9670f7c2de3e3b32675b0118e7e7b517544f5ab32efe04bd74f2238c1",
+      "client_B_synced_v0": "b3d4aae9670f7c2de3e3b32675b0118e7e7b517544f5ab32efe04bd74f2238c1"
+    },
+    "chat_template.jinja": {
+      "coordinator_restored_v0": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6",
+      "client_A_synced_v0": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6",
+      "client_B_synced_v0": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6"
+    }
+  },
+  "adapter_archive_comparisons": {
+    "A": {
+      "client_archive": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\A\\rounds\\live_round_0001_8344d272\\global_adapter.zip",
+      "archive_members_sha256": {
+        "adapter_config.json": "3d83404fd73a17dc592f6327a0761875d313cc6cfb316c7a681c3c639fc23324",
+        "adapter_model.safetensors": "412d5c2eb69479ad894d28059e50b50a66ad301f16080fc1be90c87ba94fc94f",
+        "federated_metadata.json": "4923e76444140084fc15adff28950cba4b3bb61c02348302b3bc3a12be3462c1",
+        "trainable_state_schema.json": "2a109bcdc368c92a2e2eacf699729a5136696a32db520fa2fb17fd022a2cbd01"
+      },
+      "coordinator_adapter_sha256": {
+        "adapter_config.json": "3d83404fd73a17dc592f6327a0761875d313cc6cfb316c7a681c3c639fc23324",
+        "adapter_model.safetensors": "412d5c2eb69479ad894d28059e50b50a66ad301f16080fc1be90c87ba94fc94f",
+        "federated_metadata.json": "4923e76444140084fc15adff28950cba4b3bb61c02348302b3bc3a12be3462c1",
+        "trainable_state_schema.json": "2a109bcdc368c92a2e2eacf699729a5136696a32db520fa2fb17fd022a2cbd01"
+      },
+      "adapter_files_match": true
+    },
+    "B": {
+      "client_archive": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\rounds\\live_round_0001_9a6b7d8f\\global_adapter.zip",
+      "archive_members_sha256": {
+        "adapter_config.json": "3d83404fd73a17dc592f6327a0761875d313cc6cfb316c7a681c3c639fc23324",
+        "adapter_model.safetensors": "412d5c2eb69479ad894d28059e50b50a66ad301f16080fc1be90c87ba94fc94f",
+        "federated_metadata.json": "4923e76444140084fc15adff28950cba4b3bb61c02348302b3bc3a12be3462c1",
+        "trainable_state_schema.json": "2a109bcdc368c92a2e2eacf699729a5136696a32db520fa2fb17fd022a2cbd01"
+      },
+      "coordinator_adapter_sha256": {
+        "adapter_config.json": "3d83404fd73a17dc592f6327a0761875d313cc6cfb316c7a681c3c639fc23324",
+        "adapter_model.safetensors": "412d5c2eb69479ad894d28059e50b50a66ad301f16080fc1be90c87ba94fc94f",
+        "federated_metadata.json": "4923e76444140084fc15adff28950cba4b3bb61c02348302b3bc3a12be3462c1",
+        "trainable_state_schema.json": "2a109bcdc368c92a2e2eacf699729a5136696a32db520fa2fb17fd022a2cbd01"
+      },
+      "adapter_files_match": true
+    }
+  },
+  "active_pointer_verification": {
+    "A": {
+      "pointer": {
+        "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\A\\models\\federated_global_v0000",
+        "updated_at": 1796492543,
+        "source": "approved_federated_global",
+        "model_version": 0
+      },
+      "points_to_saved_v0_checkpoint": true,
+      "pointer_version": 0,
+      "saved_checkpoint_version": 0,
+      "checkpoint_directory_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811"
+    },
+    "B": {
+      "pointer": {
+        "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\experiments\\federated_self_training_validation\\results\\run_03\\clients\\B\\models\\federated_global_v0000",
+        "updated_at": 1796492611,
+        "source": "approved_federated_global",
+        "model_version": 0
+      },
+      "points_to_saved_v0_checkpoint": true,
+      "pointer_version": 0,
+      "saved_checkpoint_version": 0,
+      "checkpoint_directory_hash": "fa21f41612879312bbd07e19760397a9a8dc659ede2c10c2fa89911839cdd811"
+    }
+  },
+  "inference_corroboration": {
+    "split": "validation",
+    "inputs": 2,
+    "test_split_read": false,
+    "predictions": {
+      "coordinator_restored_v0": [
+        "Apply",
+        "Create"
+      ],
+      "client_A_resynced_v0": [
+        "Apply",
+        "Create"
+      ],
+      "client_B_resynced_v0": [
+        "Apply",
+        "Create"
+      ]
+    },
+    "all_predictions_equal": true,
+    "interpretation": "Prediction parity does not replace the observed file-hash mismatch; it only checks these two inputs."
+  },
+  "canonical_hash_implementation": "training.federated.checkpoint_integrity.canonical_model_state_hash; independently cross-checked against the forensic streaming implementation",
+  "interpretation": "Canonical hash covers sorted state-dict tensor names, dtype, shape, and raw tensor bytes. File hash may differ from canonical state hash because config/tokenizer/serialization files differ."
+}

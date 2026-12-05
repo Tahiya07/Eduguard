@@ -1,0 +1,4 @@
+Focused rollback-verification regression tests
+Command: .venv/Scripts/python.exe tests/test_federated_checkpoint_integrity.py
+Result: Ran 2 tests; OK (exit code 0).
+Tests cover metadata-only serialization differences vs canonical tensor hashes, detecting changed tensor content, and coordinator approval/rollback restoring both prior directory and canonical state hashes.

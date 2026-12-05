@@ -1,0 +1,8 @@
+{
+  "http_status": 422,
+  "promoted": false,
+  "detail": "Only a candidate that passed evaluation can be approved.",
+  "candidate_status": "rejected",
+  "regression_passed": false,
+  "manual_teacher_reject_http_status": 404
+}

@@ -1,0 +1,21 @@
+{
+  "split": "validation",
+  "inputs": 2,
+  "test_split_read": false,
+  "predictions": {
+    "coordinator_restored_v0": [
+      "Apply",
+      "Create"
+    ],
+    "client_A_resynced_v0": [
+      "Apply",
+      "Create"
+    ],
+    "client_B_resynced_v0": [
+      "Apply",
+      "Create"
+    ]
+  },
+  "all_predictions_equal": true,
+  "interpretation": "Prediction parity does not replace the observed file-hash mismatch; it only checks these two inputs."
+}

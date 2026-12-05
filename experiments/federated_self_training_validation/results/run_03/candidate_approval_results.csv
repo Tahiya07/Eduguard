@@ -1,0 +1,5 @@
+stage,candidate,outcome,details
+regression gate,real model candidate v1,passed,Within unchanged limits: accuracy drop 0.01146; macro-F1 drop 0.01794; QWK drop 0.01513.
+teacher rejection,same passing model candidate in isolated coordinator copy,teacher_rejected,HTTP 200; model version remained 0; main candidate unchanged.
+teacher approval,real model candidate v1,approved and promoted,Teacher-authenticated production API; version 1; rollback available.
+rollback,promoted real model v1,restored v0,HTTP 200; original merged checkpoint hash restored.

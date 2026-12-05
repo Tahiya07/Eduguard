@@ -1,0 +1,10 @@
+metric,value,unit,measurement
+local_training_client_A_seconds,2467.640463590622,seconds,measured sequential CPU wall time
+local_training_client_B_seconds,1836.3675589561462,seconds,measured sequential CPU wall time
+aggregation_plus_candidate_validation_seconds,1287.5260972976685,seconds,combined production operation; not separately timed
+synchronization_client_A_v1_seconds,808.1470417976379,seconds,measured sequential loopback sync
+synchronization_client_B_v1_seconds,107.0678768157959,seconds,measured sequential loopback sync
+sampled_process_peak_rss,3782041600,bytes,sampled process RSS
+client_update_bytes,70546011,bytes per client,actual serialized client payload
+global_checkpoint_bytes,1987612222,bytes,actual promoted full checkpoint
+total_experiment_wall_time,6992.7109125,seconds,derived from first result timestamp to completion manifest

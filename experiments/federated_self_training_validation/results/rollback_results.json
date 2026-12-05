@@ -1,0 +1,7 @@
+{
+  "http_status": 422,
+  "rollback_applied": false,
+  "detail": "There is no previous approved version to restore.",
+  "active_version_before": 0,
+  "reason": "Actual trained candidate failed validation regression and was not promoted; no prior version exists to roll back from."
+}

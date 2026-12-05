@@ -1,0 +1,29 @@
+{
+  "dataset_hashes": {
+    "A": "0d25a0d664835c0ee2404c71ce9f0543a8887645a893618a030651d154510a4f",
+    "B": "be07afbab55b2ec65d7547299830ca41b58784cccf7abf1971d6ae8a22b3c361"
+  },
+  "disjoint": true,
+  "rows": {
+    "A": 90,
+    "B": 90
+  },
+  "class_distribution": {
+    "A": {
+      "Understand": 35,
+      "Remember": 13,
+      "Apply": 11,
+      "Evaluate": 11,
+      "Analyze": 10,
+      "Create": 10
+    },
+    "B": {
+      "Understand": 35,
+      "Remember": 12,
+      "Apply": 11,
+      "Analyze": 11,
+      "Evaluate": 11,
+      "Create": 10
+    }
+  }
+}

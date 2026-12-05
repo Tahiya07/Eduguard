@@ -1,0 +1,52 @@
+{
+  "classification": "implementation validation with simulated clients; no actual teacher participants",
+  "stages": {
+    "local_training": "actual model execution",
+    "update_submission": "actual production API",
+    "fedavg": "actual weights and independently verified",
+    "candidate_validation": "actual weights; validation only",
+    "approval_promotion": "actual teacher-authenticated API",
+    "teacher_rejection": "protocol state probe using an actual passing candidate in isolated coordinator copy",
+    "sync_v1": "actual full checkpoint delivery",
+    "rollback": "actual rollback and client resync"
+  },
+  "initial": {
+    "accuracy": 0.8481375358166189,
+    "macro_f1": 0.8473334138734341,
+    "qwk": 0.8606432408886308
+  },
+  "candidate": {
+    "accuracy": 0.836676217765043,
+    "macro_f1": 0.8293979181469152,
+    "qwk": 0.8455099466472293
+  },
+  "thresholds": {
+    "accuracy": 0.02,
+    "macro_f1": 0.03,
+    "qwk": 0.03
+  },
+  "candidate_passed": true,
+  "max_abs_fedavg_difference": 0.0,
+  "trainable_parameters": 17607168,
+  "original_test_set_read": false,
+  "formal_privacy_claim": false,
+  "rollback_checkpoint_hash_parity": {
+    "coordinator_restored_exact_hash": true,
+    "clients_resynced_v0": true,
+    "client_a_equals_client_b": true,
+    "client_hash_equals_coordinator": false
+  },
+  "not_measured": [
+    "pre-training loss",
+    "per-client peak RSS",
+    "confusion matrix",
+    "ECE",
+    "within-one-level accuracy",
+    "severe-error rate"
+  ],
+  "post_rollback_prediction_consistency": {
+    "same_on_two_validation_inputs": true,
+    "inputs": 2,
+    "limitation": "Two-input parity is not a proof of full model equivalence."
+  }
+}
