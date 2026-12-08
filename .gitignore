@@ -147,3 +147,10 @@ node.exe
 
 # Local safety copies of evaluation results (kept on disk, not versioned)
 experiments/multitask_bloom_rewrite/results/*_validation_backup/
+
+# Large local experiment artifacts
+experiments/federated_self_training_validation/
+experiments/privacy_eval/artifacts/emb_bge_small_mean.npz
+
+# Local paper packaging checks
+overleaf/_work/_eduguard_zip_check/
