@@ -1,0 +1,33 @@
+part,id,question,answer,reference_or_source,correctness_1to5,faithful_yes_partial_no,cited_source_correct_yes_no,notes
+lecture,RQ-0059,What is the difference between geological activity and the impacts that have reshaped the terrestrial planets?,Geological activity is the reshaping of the surface of a planet by internal and external forces. The impacts that have reshaped the terrestrial planets are an example of external forces.,OSX-SUM-0755.txt,,,,
+lecture,RQ-0230,"What is the relationship between the audience, the intent, and the circumstances of a document’s creation?","The audience, intent, and circumstances of a document’s creation are interrelated.",OSX-SUM-0853.txt,,,,
+lecture,RQ-0194,What is the difference between a normal dream and a lucid dream?,"| Aspect | Normal dream | Lucid dream |
+|---|---|---|
+| What it is | Not covered in the notes | Not covered in the notes |
+| How it works | Not covered in the notes | Not covered in the notes |
+| Security | Not covered in the notes | Not covered in the notes |
+| Main advantage | Not covered in the notes | Not covered in the notes |
+| Limitation | Not covered in the notes | Not covered in the notes |",OSX-SUM-0959.txt,,,,
+lecture,RQ-0112,"How do we find the new break-even point when we add a $10,000 margin of safety?","- We add the margin of safety as if it were a fixed cost and find the new break-even point.
+- They have decided that they want a margin of safety of $10,000.
+- If they approached it from this perspective, their new break-even would appear as follows: As, the margin of safety of 1,900 units is found from (FC + Margin of Safety)/CM per unit = $95,000/$50.
+- Thus, 1,900 units must be sold in order to meet fixed cost and have a $10,000 margin of safety.
+- The point at which the company would have a $10,000 margin of safety is 1,900 units, or $171,000 in sales.
+- The new level of desired sales dollars is the break-even sales of $153,000 plus the additional $18,000 in sales for the margin of safety.",OSX-SUM-0939.txt,,,,
+lecture,RQ-0220,What are the most important resources that older adults need to maintain their social connections and support networks?,Older adults need social support to maintain their social connections and support networks.,OSX-SUM-0806.txt,,,,
+qa,QA-0914,How does stratified sampling differ from cluster sampling?,"| Aspect | Stratified sampling | Cluster sampling |
+|---|---|---|
+| What it is | Not covered in the notes | Not covered in the notes |
+| How it works | Not covered in the notes | Not covered in the notes |
+| Security | Not covered in the notes | Not covered in the notes |
+| Main advantage | Not covered in the notes | Not covered in the notes |
+| Limitation | Not covered in the notes | Not covered in the notes |","Stratified sampling divides the population into strata and samples from each stratum to improve representation or precision. Cluster sampling selects groups or clusters, often sampling all or some members within selected clusters for practical efficiency.",,,,
+lecture,RQ-0033,What is the relationship between artificial intelligence and information systems?,"Artificial intelligence is the ability of machines and computers to act, reason, and learn, continuing to develop and evolve, and is a key application of IS.",OSX-SUM-0779.txt,,,,
+lecture,RQ-0029,What is the difference between a short-term and a long-term tangible asset?,"| Aspect | Short-term | Long-term tangible asset |
+|---|---|---|
+| What it is | Not covered in the notes | Not covered in the notes |
+| How it works | Not covered in the notes | Not covered in the notes |
+| Security | Not covered in the notes | Not covered in the notes |
+| Main advantage | Not covered in the notes | Not covered in the notes |
+| Limitation | Not covered in the notes | Not covered in the notes |",OSX-SUM-0933.txt,,,,
+lecture,RQ-0104,"How do temperature, oxygen availability, light exposure, metal ions, lipid composition, and antioxidants influence lipid oxidation?","Temperature, oxygen availability, light exposure, metal ions, lipid composition, and antioxidants influence lipid oxidation. Temperature and oxygen availability are the most important factors, while light exposure, metal ions, and lipid composition can also affect oxidation.",UAP-SUM-0084.txt,,,,

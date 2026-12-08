@@ -1,0 +1,11 @@
+{
+  "n_chunks": 5176,
+  "by_access": {
+    "public": 4558,
+    "protected": 67,
+    "other_workspace": 551
+  },
+  "n_public_docs": 293,
+  "n_queries": 299,
+  "seed": 21
+}

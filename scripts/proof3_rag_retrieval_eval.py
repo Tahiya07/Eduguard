@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-Proof ③ — RAG retrieval evaluation (Recall@1 / Recall@3 / Recall@5 + MRR).
+Proof ③ — RAG retrieval evaluation (Recall@1 / Recall@3 / Recall@5 + MRR, plus P@k, R@k and
+nDCG@k for k = 1, 3, 5, 10; queries may give graded relevance as "relevance": {doc_id: grade}).
+The full benchmark with ablations is experiments/rag_eval/run_retrieval_eval.py.
 
 This is the locked paper entry point for retrieval metrics. It does NOT invent
 results. Modes:
@@ -44,6 +46,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+from experiments.rag_eval.metrics import all_metrics  # noqa: E402
 
 OUT_DIR = ROOT / "paper" / "proofs" / "proof3_rag"
 SMOKE_CSV = ROOT / "artifacts" / "model train results" / "qwen_rag_eval_rows.csv"
@@ -296,7 +300,9 @@ def run_benchmark(
     for q in queries:
         qid = str(q.get("query_id") or q.get("id") or "")
         query = str(q.get("query") or "").strip()
-        relevant = {str(x) for x in (q.get("relevant_doc_ids") or [])}
+        graded = {str(k): float(v) for k, v in (q.get("relevance") or {}).items()}
+        relevant = {str(x) for x in (q.get("relevant_doc_ids") or [])} or {k for k, v in graded.items() if v > 0}
+        graded = graded or {d: 1.0 for d in relevant}
         if not query or not relevant:
             raise ValueError(f"Query {qid!r} missing query text or relevant_doc_ids")
 
@@ -338,6 +344,7 @@ def run_benchmark(
         r3s.append(r3)
         r5s.append(r5)
         mrrs.append(mrr)
+        ranking = all_metrics(ranked_ids, graded)
         per_query.append(
             {
                 "query_id": qid,
@@ -348,6 +355,7 @@ def run_benchmark(
                 "recall_at_3": r3,
                 "recall_at_5": r5,
                 "mrr": mrr,
+                "ranking_metrics": ranking,
             }
         )
 
@@ -373,7 +381,10 @@ def run_benchmark(
             "Recall@3": _mean(r3s),
             "Recall@5": _mean(r5s),
             "MRR": _mean(mrrs),
+            **{name: _mean([p["ranking_metrics"][name] for p in per_query])
+               for name in (per_query[0]["ranking_metrics"] if per_query else {}) if name != "MRR"},
         },
+        "metric_definitions": "P@k, R@k over grade>0 items; nDCG@k with gain 2^grade-1 (experiments/rag_eval/metrics.py)",
         "paper_ready": paper_ready,
         "paper_ready_rule": "paper_ready=true only if n_queries>=50 and n_corpus_docs>=50",
         "per_query": per_query,
