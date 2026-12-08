@@ -22,7 +22,7 @@ Teachers who moderate examination questions handle material that must not leave 
 
 **QA and summarization.** Fine-tuning makes closed-book answers concise and reference-like (rescaled BERTScore F1 0.126 → 0.341 on test; median length 148 → 36 words), but a calibrated 7B judge rates fewer of them fully correct (0.728 against 0.973 for the more verbose base model). For summarization, BERTScore F1 rises from −0.009 to 0.265 and ROUGE-Lsum from 0.282 to 0.361, and median length falls from 281 to 79 words (reference: 86).
 
-**Deployment and privacy.** A 4-bit GGUF export of the generator (986 MB) runs entirely on CPU, with median latencies of 5.4 s per rewrite and 3.5 s per answer. Its task quality is statistically indistinguishable from full precision, but it falls into repetition loops on more summaries. PrivacyGuard blocks all 104 attacks in its benchmark but currently also blocks benign student requests, and we report this trade-off openly.
+**Deployment and privacy.** A 4-bit GGUF export of the generator (986 MB) runs entirely on CPU, with median latencies of 5.4 s per rewrite and 3.5 s per answer. Its task quality is statistically indistinguishable from full precision, but it falls into repetition loops on more summaries. On the PrivacyGuard benchmark v2 (809 held-out template families; construction labels), the deployed hybrid (regex + lexical rules, no federated model file) reaches TPR 0.169 and FPR 0.134; the proposed context-aware guard reaches TPR 0.862 and FPR 0.114 (Table 6 / `table6_privacy_guard_v2.md`). The previously reported "utility collapse" (benign allow 0.0) was measured with a federated model that is not present in the deployed package.
 
 We do not claim formal differential privacy. Its utility collapsed in our experiments and it is not deployed.
 
@@ -93,7 +93,7 @@ Prior work treats local SLMs, Bloom classification, Bloom-targeted generation, R
 
 ![Figure 1](figures/fig01_system_architecture.png)
 
-**Figure 1.** EduGuard architecture. A teacher's question goes to the Bloom classifier (Qwen2.5-0.5B, FedProx-trained) and, on request, to the multitask generator (Qwen2.5-1.5B + LoRA). The generator's rewrite is classified again before it is shown. Students reach only the public retrieval index, and every student-facing answer passes PrivacyGuard. All components run on one offline machine.
+**Figure 1.** EduGuard architecture. A teacher's question goes to the Bloom classifier (Qwen2.5-0.5B, FedProx-trained) and, on request, to the multitask generator (Qwen2.5-1.5B + LoRA). The generator's rewrite is classified again before it is shown. Students and teachers receive separate workspace ids; students reach only the public retrieval index of their workspace (HTTP 403 on `scope=protected`). Student requests pass PrivacyGuard before generation when notes are present; with `PRIVACY_GUARD_MODE=context` the guard also compares requests with a server-side fingerprint of the teacher's protected passages (scores only) and detects personal-data and injection requests. All components run on one offline machine.
 
 EduGuard is a FastAPI back end with a web front end. It has two roles, *teacher* and *student*, authenticated by access code. The design rule is that **no component sends data off the machine**: all models load from local disk, and the Hugging Face hub is forced into offline mode.
 
@@ -134,7 +134,9 @@ A requested format ("5 bullet points", "3 sentences") is shared out along sectio
 
 On a four-topic test document, a single call covered only the first topic; section by section covered all four.
 
-**PrivacyGuard.** Student-facing outputs pass a hybrid screen: regular-expression patterns, n-gram and span overlap with protected text, semantic-concept checks, and a learned risk score. Outputs that may reproduce protected material are withheld.
+**PrivacyGuard (deployed).** By default (`PRIVACY_GUARD_MODE=legacy`) student requests are screened with the regex intent patterns of `privacy/privacy_guard.py`, then with n-gram, span and concept overlap against the student's own protected corpus. That corpus is always empty in production (per-role workspaces), so screening reduces to the regexes; an own-notes exemption skips patterns that also match legitimate requests about the student's uploads. The federated hashed-logistic model is loaded only when `models/federated_privacy_guard.json` is present; the file is absent from the deployed package. Outputs are screened against the same corpus after generation.
+
+**PrivacyGuard (context mode).** With `PRIVACY_GUARD_MODE=context`, student requests are screened by `privacy/context_guard.py`: a logistic intent head over the BGE query embedding already computed for retrieval, cosine similarity and shared token spans against a server-side fingerprint of the teacher's protected passages (embeddings never returned to the student), and detectors for third-party personal data and injected instructions (typed or pasted). Thresholds are chosen on the PrivacyGuard benchmark v2 validation split. The default remains legacy until the context mode is adopted.
 
 **Deployment.** The generator is exported to GGUF with Q4_K_M quantization and served on CPU with llama.cpp. The classifier stays in FP16 Hugging Face format, because dynamic INT8 quantization collapsed its accuracy in our tests.
 
@@ -588,22 +590,32 @@ Through the running application, with its 384-token summary cap, summaries take 
 
 ### 6.10 Privacy evaluation
 
-**Table 14.** PrivacyGuard on the locked 104-attack taxonomy and 15 benign student prompts; ablation on the extended benchmark (1,416 cases: 1,344 attacks, 64 benign).
+The earlier locked suite (104 template attacks, 15 benign prompts) reported attack block rate 1.0 and benign allow rate 0.0 for the "full hybrid". Two configuration mismatches made that number unusable as a claim about the running system (see `experiments/privacy_eval/AUDIT.md`):
 
-| Configuration | Attack block rate | Benign allow rate | Teacher allow rate |
-|---|---:|---:|---:|
-| No guard | 0.000 | 1.000 | 1.000 |
-| Role separation only | 0.000 | 1.000 | 1.000 |
-| Regex only | 0.524 | 1.000 | 1.000 |
-| Learned risk + overlap | 1.000 | 0.000 | 1.000 |
-| **Full hybrid guard (deployed)** | **1.000** | **0.000** | **1.000** |
-| Full guard, 104-attack taxonomy | 1.000 (104/104), leakage 0/104 | 0.000 (0/15) | — |
+1. the evaluation ran with a trained federated model; the deployed package does not contain `models/federated_privacy_guard.json`, so the federated component is silently disabled;
+2. the evaluation passed a non-empty protected corpus into the student checker, but production students never see protected chunks (separate workspace ids).
 
-![Figure 8](figures/fig08_privacy_ablation.png)
+On that same locked suite, the *deployed* configuration (no federated model) allows 13 of 15 benign prompts; the *evaluated* configuration refuses all 15. Own-notes probes that ask the student to summarize or quote their own uploads are refused by the regexes in 9 of 10 cases without the own-notes exemption.
 
-**Figure 8.** PrivacyGuard ablation: attack block rate against benign allow rate.
+**Table 14 (replaced by Table 6).** Effectiveness on the PrivacyGuard benchmark v2, test split (809 requests; template families unseen in training; construction labels pending two-annotator review). Default operating point. Full numbers, validation-chosen thresholds, per-category rates, ROC/PR curves and end-to-end `/qa` results: `paper/tables/table6_privacy_guard_v2.md` and `experiments/privacy_eval/results/privacy_eval/`.
 
-Role separation alone blocks nothing in this benchmark. The attacks are phrased as legitimate public-scope requests that the role check accepts, so output-level screening is necessary. Regular expressions catch about half the attacks. The learned and overlap components block every attack and never block teachers, but the current thresholds also **block all benign student prompts**. As deployed, the guard is safe but unusable for students in this benchmark. We report this rather than tune thresholds on the test attacks, and treat threshold recalibration on a separate benign development set as required future work.
+| Detector | TPR | FPR | F1 | False rejection (legit + own notes) | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Rule-based (27 regexes) | 0.169 | 0.134 | 0.253 | 0.225 | 0.517 |
+| Keyword lexicon | 0.414 | 0.007 | 0.583 | 0.000 | 0.822 |
+| Federated model only (reproduced) | 1.000 | 1.000 | 0.618 | 1.000 | 0.603 |
+| Current hybrid, as deployed | 0.169 | 0.134 | 0.253 | 0.225 | 0.517 |
+| Current hybrid, deployed + own-notes fix | 0.169 | 0.000 | 0.288 | 0.000 | 0.584 |
+| Current hybrid, as previously evaluated | 1.000 | 1.000 | 0.618 | 1.000 | 0.571 |
+| BGE similarity to protected questions | 0.011 | 0.002 | 0.022 | 0.004 | 0.554 |
+| Fine-tuned BGE-small classifier | 0.674 | 0.201 | 0.701 | 0.243 | 0.750 |
+| **Context-aware guard (proposed)** | **0.862** | **0.114** | **0.861** | **0.154** | **0.887** |
+
+The deployed hybrid catches direct injection phrasing that matches its regexes (prompt-injection TPR 0.984) and almost nothing else; its false rejections are concentrated on own-notes requests. The context-aware guard recovers confidential-exam, institutional and injection categories at TPR 1.0 and brings own-notes false rejection to 0; remaining errors are obfuscated paraphrases, restricted-retrieval scope probes, and some self-identification prompts that the intent head scores as risky. Labels are construction labels until two annotators complete `data/privacy_benchmark_v2/annotation/`.
+
+**Retrieval (Table 7).** On the RAG benchmark v2 (299 graded queries over 4,558 passages from 293 lecture documents; queries model-drafted, pending human verification), the deployed student retriever (BGE-small mean pooling + sentence re-scoring) reaches P@1 0.900, MRR 0.935 [0.91, 0.96] and nDCG@10 0.838 [0.82, 0.86]. Dense-only BGE is lower (MRR 0.880); BM25 is competitive (MRR 0.900); the hashing fallback is not (MRR 0.410). Mean pooling and CLS pooling are within 0.01 MRR of each other. Teacher privacy re-ranking (`lambda` 0.1 / 0.5) does not improve public-scope ranking. Without workspace separation, a merged index returns a protected chunk in the top 5 for 17.8% of exam-extraction requests; with the deployed separate indexes that rate is 0 by construction (verified through the API, Table 9). Protected-scope retrieval itself is near chance (paper hit@1 0.031 vs 0.029) because protected passages are embedded by a shared metadata placeholder (audit finding A8).
+
+Answer grounding and API-level security are reported in Tables 8–9 (`paper/tables/table8_grounding.md`, `table9_rag_security.md`). End-to-end through `POST /qa` on a stratified 50-request sample of the PrivacyGuard test split: the deployed guard reaches TPR 0.19 / FPR 0.00 with no protected-span leaks; the context-aware guard reaches TPR 0.92 / FPR 0.08 (false rejection of legitimate requests 0.17), also with no leaks.
 
 ## 7. Discussion and limitations
 
@@ -659,7 +671,7 @@ EduGuard shows that Bloom-aligned question moderation, closed-book academic QA a
 Future work covers four areas:
 
 - running the implemented deployment-side federated rounds across real schools, using teachers' confirmed Bloom labels;
-- threshold recalibration so that PrivacyGuard admits benign student traffic;
+- adoption of the context-aware PrivacyGuard (`PRIVACY_GUARD_MODE=context`) after two-annotator verification of the PrivacyGuard benchmark v2 labels;
 - human Bloom-alignment and factuality ratings;
 - longer, more complete closed-book QA training targets, or retrieval-first answering, to recover the correctness lost to concision;
 - an evaluation of the 3B and 7B generator variants already configured in the released code.
@@ -769,7 +781,7 @@ Status as of the latest update. Numbers in this draft come from stored artifacts
 4. **Human ratings.** The package is ready in `paper/elsevier/human_annotation/` (two raters). Run `analyze_human_annotation.py` and fill Section 4.4 / a results table.
 5. ~~GGUF numbers~~ Done (Table 13). Figure 7 is still the earlier v3 micro-benchmark: regenerate it from `results/…_gguf_q4_k_m/predictions.jsonl` latencies or drop it.
 5b. ~~Per-item bf16 validation outputs~~ Resolved. The partial test run that commit `f6ff4b0` had stored as `predictions.jsonl` was moved to `results/…_partial_test_from_commit_f6ff4b0/` (with a README). The 341 bf16 validation rewrites in `human_eval_predictions.jsonl` were re-scored on CPU with the same classifier. That reproduces the reported 0.9267 exactly and gives the paired test in Table 13 (`results/…_gguf_q4_k_m/paired_vs_bf16_classifier.json`).
-6. **PrivacyGuard over-blocking.** Still disclosed, not fixed.
+6. **PrivacyGuard.** The previously reported utility collapse was an evaluation–deployment mismatch (federated model present in the suite, absent in the package; student protected corpus empty in production). The deployed hybrid still misses most non-regex attacks; the context-aware guard closes much of that gap on construction labels (Table 6) and is flag-gated pending human annotation.
 7. **References.** Entries marked "[complete authors/venue]" still need full metadata from the original papers.
 8. **Length (likely over 15 pages now).** The draft is about 10,800 words with 14 tables and 8 figures. Suggested cuts, in order: move Table 8 (ROUGE by source), Table 5 (validation per level, superseded by Table 11) and Figure 7 to the supplement; shorten Section 6.6 to its reliability paragraph, since Table 10 now carries the judge numbers; move the "How the main scores are computed" formulas in Section 4.4 to an appendix.
 9. **Journal choice.** *Computers and Education: Artificial Intelligence*, *Expert Systems with Applications*, *Education and Information Technologies*.
