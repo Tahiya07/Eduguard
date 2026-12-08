@@ -72,6 +72,7 @@ class RetrievalResult:
     topic: Optional[str] = None
     difficulty: Optional[str] = None
     final_score: float = 0.0
+    source: Optional[str] = None
 
 
 class PrivacyRetriever:
@@ -399,6 +400,7 @@ class PrivacyRetriever:
                     bloom_level=getattr(doc, "bloom_level", None),
                     topic=getattr(doc, "topic", None),
                     difficulty=getattr(doc, "difficulty", None),
+                    source=getattr(doc, "source", None),
                 )
             )
         return out

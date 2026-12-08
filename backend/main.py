@@ -106,10 +106,10 @@ def auth_recover_code(body: RecoverAccessCodeRequest):
 def index_text(body: IndexTextRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.index_text(session["sid"], session["role"], body.text, body.name, body.scope, body.content_type))
 @app.post("/documents/clear")
 def clear_documents(scope: str = "public", session: dict = Depends(current_session)):
-    return service.clear_documents(session["sid"], session["role"], scope)
+    return run(lambda: service.clear_documents(session["sid"], session["role"], scope))
 @app.get("/documents")
 def list_documents(scope: str = "public", session: dict = Depends(current_session)):
-    return service.list_documents(session["sid"], session["role"], scope)
+    return run(lambda: service.list_documents(session["sid"], session["role"], scope))
 @app.post("/documents/upload")
 async def upload(file: UploadFile = File(...), scope: str = Form("public"), content_type: str = Form("study_material"), session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")):
     filename = Path((file.filename or "upload").replace("\\", "/")).name or "upload"

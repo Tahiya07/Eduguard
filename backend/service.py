@@ -239,6 +239,33 @@ class FrameworkService:
         decision = BloomDecision(out["prediction"], effective, float(out["confidence"]), summary.bloom_uncertainty, bool(gate["accepted"]))
         return {"level": decision.predicted_level, "effective_level": decision.effective_level.title(), "confidence": decision.confidence, "uncertainty": decision.uncertainty, "accepted": decision.accepted, "probabilities": out["probabilities"]}
 
+    def _teacher_protected_chunks(self) -> list[Any]:
+        """Protected passages of the teacher workspace, for server-side screening only."""
+        from .auth import _read as read_access_record
+
+        try:
+            teacher_sid = ((read_access_record() or {}).get("workspace_ids") or {}).get("teacher")
+        except RuntimeError:
+            teacher_sid = None
+        if not teacher_sid:
+            return []
+        return list(self.workspace(teacher_sid)["chunks"]["protected"])
+
+    def _context_guard_decision(self, question: str, retriever: Any):
+        from privacy.context_guard import FingerprintIndex, default_guard
+
+        chunks = self._teacher_protected_chunks()
+        encoder = retriever.model
+        key = (len(chunks), tuple(getattr(c, "text", "")[:64] for c in chunks[-3:]))
+        with self._lock:
+            cached = getattr(self, "_fingerprint", None)
+            if cached is None or cached[0] != key:
+                texts = [getattr(c, "text", "") for c in chunks]
+                cached = (key, FingerprintIndex(texts, encoder=encoder if texts else None))
+                self._fingerprint = cached
+        guard = default_guard(encoder, APP_ROOT / settings.context_guard_head_path)
+        return guard.assess(question, cached[1])
+
     def _authorize_scope(self, role: str, scope: str) -> None:
         decision = check_retriever_binding(Role(role), scope, scope == "protected")
         if not decision.allowed: raise PermissionError(decision.reason)
@@ -572,7 +599,13 @@ class FrameworkService:
         from rag_utils import build_document_summary_task, merge_corpus_for_summary, merged_document_retrieval_result
         self._authorize_scope(role, scope)
         ws = self.workspace(sid); retriever = ws[scope]
-        
+        context_mode = role == "student" and settings.privacy_guard_mode == "context"
+        if context_mode and not _internal:
+            privacy = self._context_guard_decision(question, retriever)
+            if not privacy.allowed:
+                return {"answer": STUDENT_REFUSAL, "refused": True, "privacy_status": "blocked", "sources": [],
+                        "metadata": {"privacy_reason": privacy.reason}}
+
         # For teachers without uploaded content, use local model directly
         if role == "teacher" and not ws["chunks"][scope]:
             return self._local_chat(retriever, question, [], summary=summary)
@@ -581,8 +614,10 @@ class FrameworkService:
             if role == "student":
                 return self._local_chat(retriever, question, [], summary=summary)
             raise ValueError("This corpus is empty. Upload or paste learning material first.")
-        protected = ws["chunks"]["protected"]
-        if role == "student":
+        # In context mode, output screening compares student answers with the teacher's protected
+        # passages; the student's own protected corpus is always empty.
+        protected = self._teacher_protected_chunks() if context_mode else ws["chunks"]["protected"]
+        if role == "student" and not context_mode:
             privacy = assess_student_query_against_protected_corpus(question, protected)
             if not privacy.allowed: return {"answer": STUDENT_REFUSAL, "refused": True, "privacy_status": "blocked", "sources": []}
         # Summarization is task-driven, not Bloom-conditioned. Do not load or

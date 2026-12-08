@@ -74,6 +74,12 @@ class Settings(BaseSettings):
     generator_rewrite_base_path: str = ""
     generator_rewrite_lora_path: str = ""
     generator_rewrite_lora_scale: float = 0.0
+    # Student request screening. "legacy": regexes + overlap with the student's own protected corpus
+    # (always empty, so effectively regex-only). "context": privacy/context_guard.py, which also compares
+    # requests with the teacher's protected passages (scores only) and detects personal-data and
+    # injection requests; evaluated in experiments/privacy_eval/.
+    privacy_guard_mode: str = "legacy"
+    context_guard_head_path: str = "models/privacy_context_guard.json"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     # Federated learning: teacher-confirmed Bloom labels are kept on this machine only and
     # used by training/federated/local_round.py; only adapter weights ever leave the site.
