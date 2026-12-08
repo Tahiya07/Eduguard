@@ -1,0 +1,31 @@
+{
+  "base": "models/bge-small",
+  "epochs": 3,
+  "lr": 3e-05,
+  "batch": 16,
+  "max_len": 160,
+  "seed": 13,
+  "n_train": 1911,
+  "n_validation": 749,
+  "history": [
+    {
+      "epoch": 1,
+      "f1": 0.9211195928753181,
+      "accuracy": 0.9172229639519359,
+      "elapsed_s": 553.2
+    },
+    {
+      "epoch": 2,
+      "f1": 0.9238845144356955,
+      "accuracy": 0.9225634178905207,
+      "elapsed_s": 970.3
+    },
+    {
+      "epoch": 3,
+      "f1": 0.9268929503916449,
+      "accuracy": 0.9252336448598131,
+      "elapsed_s": 1409.0
+    }
+  ],
+  "selected_epoch": 3
+}
