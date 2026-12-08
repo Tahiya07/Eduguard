@@ -217,9 +217,9 @@ EduGuard also supports optional local federated self-training using teacher-conf
 \subsection{Federated Bloom Classifier Self-Training}
 \label{subsec:federated_self_training}
 
-EduGuard implements a separate federated self-training workflow using the existing FedProx IID Round 20 classifier as the initial global model. It operates independently of local Apply Training and supports a variable number of clients.
+EduGuard implements a separate federated self-training workflow using the existing FedProx IID Round 20 classifier as the initial global model. It operates independently of local Apply Training and supports a variable number of participating clients $K$ (Figure~\ref{fig:federated_self_training} draws eight sites only as an example).
 
-Clients register with the coordinator and verify their initial checkpoint using its hash. Each client trains locally on its confirmed Bloom labels, requiring at least 30 unique questions, using two CPU training passes with the FedProx objective:
+The coordinator broadcasts the shared global adapter $w^{(t)}$. Each client $k$ trains locally on its confirmed Bloom labels only after collecting at least $n_k\geq 30$ unique questions, using two local CPU epochs under the FedProx objective:
 
 \[
 \mathcal{L}_k(w) =
@@ -229,7 +229,7 @@ Clients register with the coordinator and verify their initial checkpoint using 
 
 where \(w^{(t)}\) is the current global model and \(\mu=0.01\).
 
-Clients submit model updates without sharing their original questions or labels. After verifying the updates and reaching the configured client quorum, the coordinator aggregates them using sample-weighted FedAvg:
+Clients upload LoRA weight updates only; raw questions and labels stay on site. After a configured quorum of reporting sites for the round (default two), the coordinator aggregates with sample-weighted FedAvg:
 
 \[
 w^{(t+1)} =
@@ -237,11 +237,10 @@ w^{(t+1)} =
 \frac{n_k}{\sum_{j=1}^{K}n_j}w_k^{(t+1)},
 \]
 
-where \(K\) is the number of participating clients and \(n_k\) is the number of training examples used by client \(k\).
+where \(K\) is the number of participating clients and \(n_k\) is the number of confirmed examples used by client \(k\).
 
-The aggregated model is evaluated using accuracy, macro-F1, QWK, and per-class metrics. Regression checks compare it with the previously approved model and the initial Round 20 checkpoint. A passing candidate requires teacher approval before promotion. Approved models are synchronized with clients, while previous checkpoints are retained for rollback. Federated communication requires network connectivity, but local prediction and Apply Training remain available offline.
+The aggregated adapter is merged and gated on held-out accuracy against the current checkpoint before promotion and redeploy as $w^{(t+1)}$. We do not treat this path as evaluated multi-institution FL.
 
-Figure~\ref{fig:federated_self_training} illustrates the workflow using eight clients; the implementation supports a variable number of participants.
 \begin{figure}[!ht]
     \centering
     \includegraphics[
@@ -249,7 +248,7 @@ Figure~\ref{fig:federated_self_training} illustrates the workflow using eight cl
         height=0.55\textheight,
         keepaspectratio
     ]{figures/eduguard_federated_architecture}
-    \caption{Scalable self-training workflow implemented in EduGuard.}
+    \caption{Self-training workflow in EduGuard (eight clients shown as an example; the implementation supports $K$ participants with $n_k\geq 30$).}
     \label{fig:federated_self_training}
 \end{figure}
 
@@ -660,7 +659,9 @@ The repetition penalty reduced loop-guard terminations from 27 to 7 and mean sou
 
 \section{Limitations and Future Work}
 
-The rewriting references and evaluation relied primarily on automated methods. Federated training was simulated, with limited performance under non-IID data. PrivacyGuard was evaluated on a limited prompt set, and no formal differential-privacy guarantee was provided. Future work will investigate expert-guided and preference-based Bloom-level transformation, personalized federated learning with secure aggregation, privacy and adversarial robustness under explicit threat models, hybrid retrieval with evidence-grounded generation, and validation across diverse courses and institutions.
+The rewriting references and evaluation relied primarily on automated methods. Federated classifier training in this paper is simulated on one public Figshare split; partitioned clients are not independent campuses, and we report no real multi-campus federated deployment. The packaged self-training path is an implemented workflow rather than an evaluated cross-institution study. PrivacyGuard was evaluated on a limited prompt set, and we claim no formal differential privacy, secure aggregation, or encrypted update transport. Performance also still varies across Bloom levels: higher-order categories (especially Analyze and Evaluate) remain harder for both rewriting and classification.
+
+Future work should move from simulated FedAvg/FedProx to real multi-campus deployments with institutional clients, measured communication cost, and promotion gates under genuine non-IID teacher labels; add formal privacy mechanisms (validated client DP-SGD, secure aggregation, and threat-model evaluation); and strengthen Bloom-level robustness for Analyze, Evaluate, and Create, including multi-rater studies and expansion beyond the current six-level English exam setting. Controlled evaluation of the live self-training loop ($K$ sites, $n_k\geq 30$), expert-guided Bloom transformation, hybrid retrieval with evidence-grounded generation, and validation across diverse courses and institutions remain open.
 
 
 \section{Conclusion}
