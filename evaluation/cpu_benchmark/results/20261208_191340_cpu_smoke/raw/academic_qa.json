@@ -1,0 +1,93 @@
+{
+  "task": "academic_qa",
+  "mode": "direct",
+  "device_mode": "cpu",
+  "started_utc": "2026-12-08T13:14:51Z",
+  "pid": 5536,
+  "protocol": {
+    "warmup": 1,
+    "runs": 2,
+    "sample_interval_s": 0.1,
+    "uss_sample_interval_s": 1.0,
+    "sampling": "RSS, USS and system CPU sampled by a separate monitor process (pid 30128); request-boundary snapshots taken outside timed regions"
+  },
+  "env_applied": {
+    "HF_HUB_OFFLINE": "1",
+    "HF_DATASETS_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "GGML_VK_VISIBLE_DEVICES": "",
+    "GENERATOR_GPU_LAYERS": "0",
+    "DATA_DIR": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\results\\20261208_191340_cpu_smoke\\_workspace\\academic_qa",
+    "EDUGUARD_WARMUP_ON_STARTUP": "0"
+  },
+  "errors": [
+    {
+      "task": "academic_qa",
+      "where": "load:generator_load_and_warmup",
+      "item_id": null,
+      "error_type": "RuntimeError",
+      "message": "generator warmup failed: The local Qwen GGUF generator is not ready. Set GENERATOR_MODEL_PATH in .env to the deployed multitask GGUF, for example models/qwen.gguf.",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\worker.py\", line 125, in main\n    info = fn()\n           ^^^^\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\tasks.py\", line 176, in _load_generator\n    raise RuntimeError(f\"generator warmup failed: {report.get('generator_error') or report}\")\nRuntimeError: generator warmup failed: The local Qwen GGUF generator is not ready. Set GENERATOR_MODEL_PATH in .env to the deployed multitask GGUF, for example models/qwen.gguf.\n"
+    }
+  ],
+  "load_stages": [],
+  "requests": [],
+  "memory": {
+    "baseline": {
+      "t": 1796735691.9242482,
+      "rss_mb": 22.38,
+      "vms_mb": 13.15,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 13.15,
+      "peak_working_set_mb": 22.38,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 11.55,
+      "rss_minus_uss_mb": 10.83,
+      "num_threads": 4
+    },
+    "after_import": {
+      "t": 1796735718.5150228,
+      "rss_mb": 385.93,
+      "vms_mb": 2503.96,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2503.96,
+      "peak_working_set_mb": 386.94,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 326.38,
+      "rss_minus_uss_mb": 59.55,
+      "num_threads": 38
+    }
+  },
+  "static": {},
+  "inputs": {
+    "dataset": "qa_test",
+    "pool_size": 147,
+    "repeated_inputs": false
+  },
+  "import": {
+    "latency_s": 26.145589899999322,
+    "peak_rss_mb_sampled": 385.43,
+    "mem_after": {
+      "t": 1796735718.3796926,
+      "rss_mb": 385.43,
+      "vms_mb": 2503.0,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2503.0,
+      "peak_working_set_mb": 385.43,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 326.38,
+      "rss_minus_uss_mb": 59.05,
+      "num_threads": 38
+    }
+  },
+  "models": [
+    "Qwen2.5-1.5B multitask GGUF (llama.cpp)",
+    "BGE-small-en-v1.5 + FAISS"
+  ]
+}

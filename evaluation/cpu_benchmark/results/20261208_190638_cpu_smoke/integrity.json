@@ -1,0 +1,117 @@
+{
+  "unchanged": true,
+  "changed_files": [],
+  "method": "SHA-256 + size + mtime",
+  "before": {
+    "models/qwen.gguf": {
+      "exists": true,
+      "bytes": 986048000,
+      "mtime_ns": 1792432544972748600,
+      "sha256": "bff18d844341f968be71fb625932582474326ee262dc613c952495f920248b16"
+    },
+    "models/qwen_bloom_merged0.5B/model.safetensors": {
+      "exists": true,
+      "bytes": 1976185064,
+      "mtime_ns": 1785503638163175900,
+      "sha256": "c6a5cfe2fbc7bc74c377462d76590fa429d9f502a2c6a62ea16325216d2529c4"
+    },
+    "models/qwen_bloom_merged0.5B/config.json": {
+      "exists": true,
+      "bytes": 1582,
+      "mtime_ns": 1785503475098323600,
+      "sha256": "a05214086fad42bae40f7474452cb854ec2a8ff2f5748ee629ba1e716008f547"
+    },
+    "models/bge-small/model.safetensors": {
+      "exists": true,
+      "bytes": 133466304,
+      "mtime_ns": 1786728995318591300,
+      "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"
+    },
+    "models/bge-small/config.json": {
+      "exists": true,
+      "bytes": 743,
+      "mtime_ns": 1786728995400140800,
+      "sha256": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"
+    },
+    ".env": {
+      "exists": true,
+      "bytes": 25,
+      "mtime_ns": 1796224689629353000,
+      "sha256": "ddaf3c7faafb2716ab9867d96ff04f79c42db695dcecbb25acfc487b97996436"
+    },
+    "backend/config.py": {
+      "exists": true,
+      "bytes": 5296,
+      "mtime_ns": 1796676566321978800,
+      "sha256": "077366f7f839b956d5a3cec78266020cfdc2d5c7728d1bbfa80038d9f227dba1"
+    },
+    "data/access_control.json": {
+      "exists": true,
+      "bytes": 665,
+      "mtime_ns": 1795894556143119400,
+      "sha256": "1d94885cc4e684520d7634dfd1a360491b808de002f90082d63f140fafa3d918"
+    },
+    "data/federated_local/confirmed_labels.jsonl": {
+      "exists": true,
+      "bytes": 351,
+      "mtime_ns": 1795891580347916300,
+      "sha256": "f782bf844d99a62fc364a099a417556f2801e0c82c48171f7b37dd9ca87e3be1"
+    }
+  },
+  "after": {
+    "models/qwen.gguf": {
+      "exists": true,
+      "bytes": 986048000,
+      "mtime_ns": 1792432544972748600,
+      "sha256": "bff18d844341f968be71fb625932582474326ee262dc613c952495f920248b16"
+    },
+    "models/qwen_bloom_merged0.5B/model.safetensors": {
+      "exists": true,
+      "bytes": 1976185064,
+      "mtime_ns": 1785503638163175900,
+      "sha256": "c6a5cfe2fbc7bc74c377462d76590fa429d9f502a2c6a62ea16325216d2529c4"
+    },
+    "models/qwen_bloom_merged0.5B/config.json": {
+      "exists": true,
+      "bytes": 1582,
+      "mtime_ns": 1785503475098323600,
+      "sha256": "a05214086fad42bae40f7474452cb854ec2a8ff2f5748ee629ba1e716008f547"
+    },
+    "models/bge-small/model.safetensors": {
+      "exists": true,
+      "bytes": 133466304,
+      "mtime_ns": 1786728995318591300,
+      "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"
+    },
+    "models/bge-small/config.json": {
+      "exists": true,
+      "bytes": 743,
+      "mtime_ns": 1786728995400140800,
+      "sha256": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"
+    },
+    ".env": {
+      "exists": true,
+      "bytes": 25,
+      "mtime_ns": 1796224689629353000,
+      "sha256": "ddaf3c7faafb2716ab9867d96ff04f79c42db695dcecbb25acfc487b97996436"
+    },
+    "backend/config.py": {
+      "exists": true,
+      "bytes": 5296,
+      "mtime_ns": 1796676566321978800,
+      "sha256": "077366f7f839b956d5a3cec78266020cfdc2d5c7728d1bbfa80038d9f227dba1"
+    },
+    "data/access_control.json": {
+      "exists": true,
+      "bytes": 665,
+      "mtime_ns": 1795894556143119400,
+      "sha256": "1d94885cc4e684520d7634dfd1a360491b808de002f90082d63f140fafa3d918"
+    },
+    "data/federated_local/confirmed_labels.jsonl": {
+      "exists": true,
+      "bytes": 351,
+      "mtime_ns": 1795891580347916300,
+      "sha256": "f782bf844d99a62fc364a099a417556f2801e0c82c48171f7b37dd9ca87e3be1"
+    }
+  }
+}

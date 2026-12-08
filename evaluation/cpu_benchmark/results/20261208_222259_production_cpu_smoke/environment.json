@@ -1,0 +1,157 @@
+{
+  "collected_utc": "2026-12-08T16:24:28Z",
+  "hardware": {
+    "cpu_model": "12th Gen Intel(R) Core(TM) i5-1235U",
+    "physical_cores": 10,
+    "logical_cores": 12,
+    "cpu_freq": {
+      "current_mhz": 1300.0,
+      "max_mhz": 1300.0
+    },
+    "total_ram_mb": 7903.1,
+    "available_ram_mb_at_start": 1058.3,
+    "gpu": {
+      "nvidia_smi_on_path": false,
+      "display_adapters": [
+        "Intel(R) Iris(R) Xe Graphics"
+      ]
+    }
+  },
+  "os": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "system": "Windows",
+    "release": "10",
+    "machine": "AMD64"
+  },
+  "python": {
+    "version": "3.10.11 (tags/v3.10.11:7d4cc5a, Apr  5 2023, 00:38:17) [MSC v.1929 64 bit (AMD64)]",
+    "executable": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\.venv-build\\Scripts\\python.exe"
+  },
+  "power_plan": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)",
+  "git": {
+    "commit": null,
+    "tracked_changes": null
+  },
+  "model_artifacts": {
+    "note": "disk sizes and hashes of model/config files; not memory usage",
+    "files": {
+      "models/gguf/qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf": {
+        "exists": true,
+        "bytes": 986048160,
+        "mtime_ns": 1795806287488332800,
+        "sha256": "9cab3f45e50387f1e83db1504fb1c08efa69daaa31b0916eba62db38eba1bcc2"
+      },
+      "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/chat_template.jinja": {
+        "exists": true,
+        "bytes": 2561,
+        "mtime_ns": 1790258811036676800,
+        "sha256": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6"
+      },
+      "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/config.json": {
+        "exists": true,
+        "bytes": 1646,
+        "mtime_ns": 1796500362715460300,
+        "sha256": "9886536cfb5a84e8716b45bf92777c21146321b043fb8935fb92d5f9c02487f7"
+      },
+      "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/model.safetensors": {
+        "exists": true,
+        "bytes": 988108376,
+        "mtime_ns": 1796500362518222400,
+        "sha256": "4b1944ae590843610e45c66d4a46460b3584f5fac6bec87fb99cddb4ef7c3772"
+      },
+      "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/tokenizer.json": {
+        "exists": true,
+        "bytes": 11421892,
+        "mtime_ns": 1790258853694254800,
+        "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+      },
+      "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/tokenizer_config.json": {
+        "exists": true,
+        "bytes": 724,
+        "mtime_ns": 1790258853712654300,
+        "sha256": "154e5ff1e7c152d964edf30da854ea62465c767719ac8e97e58babf2d4fa9079"
+      },
+      "models/bge-small/1_Pooling/config.json": {
+        "exists": true,
+        "bytes": 190,
+        "mtime_ns": 1786728995689886200,
+        "sha256": "d1caf60c96f5fba2157c0c26b76d80818fad6cf0b8eb5e73ec372ff9818eba5c"
+      },
+      "models/bge-small/config.json": {
+        "exists": true,
+        "bytes": 743,
+        "mtime_ns": 1786728995400140800,
+        "sha256": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"
+      },
+      "models/bge-small/config_sentence_transformers.json": {
+        "exists": true,
+        "bytes": 124,
+        "mtime_ns": 1786728995672937500,
+        "sha256": "940d5f50db195fa6e5e6a4f122c095f77880de259d74b14a65779ed48bdd7c56"
+      },
+      "models/bge-small/model.safetensors": {
+        "exists": true,
+        "bytes": 133466304,
+        "mtime_ns": 1786728995318591300,
+        "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"
+      },
+      "models/bge-small/modules.json": {
+        "exists": true,
+        "bytes": 349,
+        "mtime_ns": 1786728995641539200,
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+      },
+      "models/bge-small/sentence_bert_config.json": {
+        "exists": true,
+        "bytes": 52,
+        "mtime_ns": 1786728996187186900,
+        "sha256": "84e39fda68ccbff05bfa723ae9c0e70e23e2ec373b76e0f8c6e71af72a693cbf"
+      },
+      "models/bge-small/special_tokens_map.json": {
+        "exists": true,
+        "bytes": 125,
+        "mtime_ns": 1786728996254228600,
+        "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+      },
+      "models/bge-small/tokenizer.json": {
+        "exists": true,
+        "bytes": 711396,
+        "mtime_ns": 1786728996224574100,
+        "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+      },
+      "models/bge-small/tokenizer_config.json": {
+        "exists": true,
+        "bytes": 366,
+        "mtime_ns": 1786728996226587200,
+        "sha256": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+      },
+      "models/bge-small/vocab.txt": {
+        "exists": true,
+        "bytes": 231508,
+        "mtime_ns": 1786728996232621600,
+        "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+      },
+      ".env": {
+        "exists": true,
+        "bytes": 647,
+        "mtime_ns": 1796512866051407900,
+        "sha256": "01044f1fa0a9c5bd8e963b3601f09d6819f8b5a5aedbae16f0f0c95d1813d36e"
+      },
+      "backend/config.py": {
+        "exists": true,
+        "bytes": 5782,
+        "mtime_ns": 1796738634637301700,
+        "sha256": "ac2fd530d5e8d0ac254209807781fdaaf7f14d45187503d848dd8c83f60d9354"
+      },
+      "data/access_control.json": {
+        "exists": false
+      },
+      "data/federated_local/confirmed_labels.jsonl": {
+        "exists": false
+      },
+      "data/federated_local/active_bloom_model.json": {
+        "exists": false
+      }
+    }
+  }
+}

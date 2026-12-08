@@ -1,0 +1,42 @@
+{
+  "run_id": "20261208_191340_cpu_smoke",
+  "started_utc": "2026-12-08T13:13:40Z",
+  "command": "python.exe -m evaluation.cpu_benchmark.run_benchmark --smoke",
+  "device": "cpu",
+  "warmup": 1,
+  "runs": 2,
+  "smoke": true,
+  "tasks": [
+    "embedding_query",
+    "faiss_search",
+    "bloom_classification",
+    "academic_qa"
+  ],
+  "workers": [
+    {
+      "task": "embedding_query",
+      "available_ram_mb_before": 1132.0,
+      "exit_code": 0,
+      "wall_s": 17.53
+    },
+    {
+      "task": "faiss_search",
+      "available_ram_mb_before": 1439.1,
+      "exit_code": 0,
+      "wall_s": 17.98
+    },
+    {
+      "task": "bloom_classification",
+      "available_ram_mb_before": 1580.6,
+      "exit_code": 0,
+      "wall_s": 31.9
+    },
+    {
+      "task": "academic_qa",
+      "available_ram_mb_before": 2553.4,
+      "exit_code": 1,
+      "wall_s": 28.44
+    }
+  ],
+  "finished_utc": "2026-12-08T13:15:23Z"
+}
