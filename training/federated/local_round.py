@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 """Federated rounds over teacher-confirmed Bloom labels (deployment-side FL).
 
+Matches ``eduguard_federated_architecture.pdf`` and the packaged-app library
+``federated_live.py``: broadcast FedProx checkpoint -> client FedProx updates on
+>=30 verified labels -> FedAvg aggregate of weight deltas -> promote/redeploy.
+
 The deployed classifier is the merged FedProx r20 model. A live federated cycle
 continues from it: every site trains a LoRA adapter *on top of the deployed
 model* using the labels its teachers confirmed in the app

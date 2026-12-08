@@ -81,12 +81,20 @@ class Settings(BaseSettings):
     privacy_guard_mode: str = "legacy"
     context_guard_head_path: str = "models/privacy_context_guard.json"
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
-    # Federated learning: teacher-confirmed Bloom labels are kept on this machine only and
-    # used by training/federated/local_round.py; only adapter weights ever leave the site.
+    # Federated learning (architecture PDF): n clients (8 in the figure is an example).
+    # Broadcast FedProx checkpoint -> each site trains on n_k>=30 confirmed labels with FedProx
+    # -> upload weight deltas only -> coordinator sample-weighted FedAvg -> promote/redeploy.
     fl_collect_labels: bool = True
     fl_label_store: Path = ROOT / "data" / "federated_local" / "confirmed_labels.jsonl"
     fl_site_id: str = "site_local"
     fl_auto_train_threshold: int = 30
+    # client: produce update bundles; coordinator: init/aggregate/promote; both: full campus lab mode
+    fl_role: str = "both"
+    fl_live_dir: Path = ROOT / "artifacts" / "federated" / "live"
+    fl_min_sites: int = 2
+    fl_algorithm: str = "fedprox"
+    fl_heldout_csv: Path = ROOT / "data" / "figshare_bloom_v1_val.csv"
+    fl_promote_tolerance: float = 0.01
     def origins(self) -> list[str]: return [x.strip() for x in self.cors_origins.split(",") if x.strip()]
 
 settings = Settings()

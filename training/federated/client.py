@@ -17,7 +17,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 from peft import PeftModel, get_peft_model
@@ -412,6 +411,8 @@ def main() -> int:
     if args.prox_mu is not None:
         cfg.prox_mu = args.prox_mu
     cfg.prox_mu = effective_prox_mu(cfg.algorithm, cfg.prox_mu)
+
+    import pandas as pd  # CLI-only; packaged live cycle passes records without pandas.
 
     print(f"[client] stage=read_csv path={args.csv}", flush=True)
     df = pd.read_csv(args.csv).dropna()

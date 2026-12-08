@@ -165,6 +165,15 @@ rem Never ship uploaded material: sessions created while testing the package hol
 if exist "dist\EduGuard\data\web_sessions" rmdir /s /q "dist\EduGuard\data\web_sessions"
 rem Each downloaded copy must create its own local access codes and recovery key on first run.
 if exist "dist\EduGuard\data\access_control.json" del /f /q "dist\EduGuard\data\access_control.json"
+rem Federated self-training: held-out Figshare split for promote gate + empty site/live dirs.
+if not exist "dist\EduGuard\data" mkdir "dist\EduGuard\data"
+if not exist "data\figshare_bloom_v1_val.csv" (
+    echo ERROR: data\figshare_bloom_v1_val.csv is required for federated promote gating.
+    goto :fail
+)
+copy /Y "data\figshare_bloom_v1_val.csv" "dist\EduGuard\data\" >nul || goto :fail
+if not exist "dist\EduGuard\data\federated_local" mkdir "dist\EduGuard\data\federated_local"
+if not exist "dist\EduGuard\artifacts\federated\live\incoming" mkdir "dist\EduGuard\artifacts\federated\live\incoming"
 (
     echo # Defaults for the packaged app. EduGuard.exe sets the same values when it starts the backend.
     echo OFFLINE_MODE=true
@@ -183,6 +192,14 @@ if exist "dist\EduGuard\data\access_control.json" del /f /q "dist\EduGuard\data\
     echo GENERATOR_SUMMARY_TOKENS=384
     echo GENERATOR_MODERATION_TOKENS=96
     echo GENERATOR_REWRITE_TOKENS=96
+    echo FL_COLLECT_LABELS=true
+    echo FL_ROLE=both
+    echo FL_SITE_ID=site_local
+    echo FL_AUTO_TRAIN_THRESHOLD=30
+    echo FL_MIN_SITES=2
+    echo FL_ALGORITHM=fedprox
+    echo FL_HELDOUT_CSV=data/figshare_bloom_v1_val.csv
+    echo FL_LIVE_DIR=artifacts/federated/live
 ) > "dist\EduGuard\.env"
 
 for %%F in (
@@ -197,6 +214,7 @@ for %%F in (
     "models\gguf\qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf"
     "models\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged\model.safetensors"
     "models\bge-small\model.safetensors"
+    "data\figshare_bloom_v1_val.csv"
     ".env"
 ) do (
     if not exist "dist\EduGuard\%%~F" (

@@ -166,7 +166,36 @@ def local_bloom_training_status(session: dict = Depends(require_teacher)):
 
 @app.post("/teacher/federated/training/start")
 def start_local_bloom_training(session: dict = Depends(require_teacher)):
+    """Client: FedProx local update on confirmed labels -> weight-only bundle."""
     return service.start_local_bloom_training()
+
+@app.post("/teacher/federated/init")
+def federated_init(force: bool = False, session: dict = Depends(require_teacher)):
+    """Coordinator: create shared round-0 LoRA adapter on the deployed FedProx checkpoint."""
+    return service.federated_init(force=force)
+
+@app.get("/teacher/federated/incoming")
+def federated_incoming(session: dict = Depends(require_teacher)):
+    return service.federated_incoming()
+
+@app.post("/teacher/federated/ingest")
+def federated_ingest(body: dict, session: dict = Depends(require_teacher)):
+    path = (body or {}).get("path")
+    if not path:
+        raise HTTPException(status_code=422, detail="path is required")
+    return service.federated_ingest_bundle(str(path))
+
+@app.post("/teacher/federated/aggregate")
+def federated_aggregate(body: dict | None = None, session: dict = Depends(require_teacher)):
+    """Coordinator: sample-weighted FedAvg over client bundles."""
+    payload = body or {}
+    round_idx = payload.get("round")
+    return service.federated_aggregate(round_idx=int(round_idx) if round_idx is not None else None)
+
+@app.post("/teacher/federated/promote")
+def federated_promote(session: dict = Depends(require_teacher)):
+    """Coordinator: merge, held-out gate, and redeploy active classifier pointer."""
+    return service.federated_promote()
 
 @app.post("/qa")
 def qa(body: TextRequest, session: dict = Depends(current_session), operation_id: str = Header(default="", alias="X-Operation-ID")): return run_operation(operation_id, lambda: service.answer(session["sid"], session["role"], body.question, body.scope, body.top_k))

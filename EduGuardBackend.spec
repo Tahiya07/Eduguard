@@ -54,6 +54,19 @@ hiddenimports += [
     "multimodal_rag", "multi_slm", "qwen_gguf_cli",
     "hashing_vectorizer", "sectioned_summary", "summary_format", "input_validation",
     "local_bloom_training",
+    "federated_live",
+    # Federated self-training (architecture PDF): FedProx client updates + FedAvg aggregate
+    "training",
+    "training.federated",
+    "training.federated.aggregation",
+    "training.federated.client",
+    "training.federated.communication",
+    "training.federated.config",
+    "training.federated.class_weights",
+    "training.federated.execution_stats",
+    "training.federated.server",
+    "training.federated.transport",
+    "training.paths",
 ]
 
 for package in ["transformers", "tokenizers", "peft", "fitz"]:

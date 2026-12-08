@@ -196,7 +196,10 @@ class FrameworkService:
         from predict_bloom import QwenBloomPredictor
         with self._lock:
             if self._local_bloom_training.get("state") == "running":
-                raise RuntimeError("The Bloom classifier is training on this PC. Wait for the training job to finish, then retry.")
+                raise RuntimeError(
+                    "A federated Bloom client update is running on this PC. "
+                    "Wait for the job to finish, then retry."
+                )
             if self._bloom is None:
                 report_progress("Loading the Bloom classifier (first use only, a few seconds)...")
                 ok, path = self.bloom_ready()
@@ -1244,12 +1247,36 @@ class FrameworkService:
                 self._label_store = LocalLabelStore(settings.fl_label_store, settings.fl_site_id)
             return self._label_store
 
+    def _fl_paths(self) -> dict[str, Path]:
+        from federated_live import resolve_paths
+
+        return resolve_paths(
+            site_dir=settings.fl_label_store.parent,
+            live_dir=settings.fl_live_dir if Path(settings.fl_live_dir).is_absolute()
+            else (APP_ROOT / settings.fl_live_dir),
+        )
+
+    def _fl_role(self) -> str:
+        role = str(settings.fl_role or "both").strip().lower()
+        return role if role in {"client", "coordinator", "both"} else "both"
+
     def federated_label_status(self) -> dict[str, Any]:
-        return {"collecting": settings.fl_collect_labels, "training_threshold": settings.fl_auto_train_threshold,
-                "training": self.local_bloom_training_status(), **self.label_store().stats()}
+        from federated_live import cycle_status
+
+        paths = self._fl_paths()
+        return {
+            "collecting": settings.fl_collect_labels,
+            "training_threshold": settings.fl_auto_train_threshold,
+            "fl_role": self._fl_role(),
+            "training": self.local_bloom_training_status(),
+            "cycle": cycle_status(paths, site_id=settings.fl_site_id),
+            **self.label_store().stats(),
+        }
 
     def _training_offer(self, stats: dict[str, Any]) -> dict[str, Any] | None:
-        """Offer local training once per 30-new-label milestone; persist dismissed offers."""
+        """Offer a federated client update once per 30-new-label milestone."""
+        if self._fl_role() == "coordinator":
+            return None
         threshold = max(30, int(settings.fl_auto_train_threshold))
         count = int(stats["n_labels"])
         milestone = (count // threshold) * threshold
@@ -1267,9 +1294,14 @@ class FrameworkService:
             state["last_offered_milestone"] = milestone
             state_path.parent.mkdir(parents=True, exist_ok=True)
             state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        return {"milestone": milestone, "label_count": count, "threshold": threshold,
-                "levels_present": [level for level, n in stats["per_level"].items() if n],
-                "estimated_seconds": max(600, count * 20)}
+        return {
+            "milestone": milestone,
+            "label_count": count,
+            "threshold": threshold,
+            "mode": "federated_client_update",
+            "levels_present": [level for level, n in stats["per_level"].items() if n],
+            "estimated_seconds": max(600, count * 20),
+        }
 
     def local_bloom_training_status(self) -> dict[str, Any]:
         with self._lock:
@@ -1277,56 +1309,87 @@ class FrameworkService:
         started = state.get("started_at")
         elapsed = max(0, int(time.time() - started)) if started else 0
         eta = max(0, int(state.get("estimated_seconds") or 0) - elapsed) if state.get("state") == "running" else 0
-        state.update({"elapsed_seconds": elapsed, "estimated_remaining_seconds": eta})
+        state.update({
+            "elapsed_seconds": elapsed,
+            "estimated_remaining_seconds": eta,
+            "job": "federated_client_update",
+            "fl_role": self._fl_role(),
+        })
         return state
 
     def start_local_bloom_training(self) -> dict[str, Any]:
+        """Client step: train FedProx LoRA update and write a weight-only bundle."""
+        if self._fl_role() == "coordinator":
+            raise ValueError("This install is coordinator-only. Use the federated aggregate/promote endpoints.")
         labels = self.label_store().rows()
         threshold = max(30, int(settings.fl_auto_train_threshold))
         if len(labels) < threshold:
-            raise ValueError(f"Local classifier training starts after {threshold} unique confirmed questions; this PC has {len(labels)}.")
+            raise ValueError(
+                f"Federated client updates start after {threshold} unique confirmed questions; "
+                f"this PC has {len(labels)}."
+            )
         levels = {row["bloom_level"] for row in labels}
         if len(levels) < 2:
             raise ValueError("Confirm questions from at least two Bloom levels before training.")
+        paths = self._fl_paths()
+        if not (paths["global_adapter"] / "adapter_config.json").is_file():
+            if self._fl_role() in {"both", "coordinator"}:
+                self.federated_init(force=False)
+            else:
+                raise ValueError(
+                    "No shared global adapter on this PC. The coordinator must run init and "
+                    "copy artifacts/federated/live/global_adapter to this site first."
+                )
         with self._lock:
             if self._local_bloom_training["state"] == "running":
                 return self.local_bloom_training_status()
             estimate = max(600, len(labels) * 20)
             self._local_bloom_training = {
                 "state": "running", "started_at": time.time(), "finished_at": None,
-                "step": 0, "total": 0, "message": "Preparing the local CPU training job...",
+                "step": 0, "total": 0,
+                "message": "Preparing FedProx client update (labels stay on this PC)...",
                 "estimated_seconds": estimate, "label_count": len(labels),
-                "result": None, "error": None,
+                "result": None, "error": None, "job": "federated_client_update",
             }
             self._bloom = None
-            thread = threading.Thread(target=self._run_local_bloom_training, args=(labels,),
-                                      name="eduguard-local-bloom-training", daemon=True)
+            thread = threading.Thread(
+                target=self._run_federated_client_update,
+                name="eduguard-federated-client-update",
+                daemon=True,
+            )
             thread.start()
             return self.local_bloom_training_status()
 
-    def _run_local_bloom_training(self, labels: list[dict[str, Any]]) -> None:
+    def _run_federated_client_update(self) -> None:
         started = time.time()
         try:
             import gc
+            from federated_live import train_client_update
+
             gc.collect()
-            base_model = self._bloom_path()
-            rounds_dir = settings.fl_label_store.parent / "models"
-            output = rounds_dir / f"local_bloom_{time.strftime('%Y%m%d_%H%M%S')}"
+            paths = self._fl_paths()
+            cycle = {}
+            cycle_path = paths["global_adapter"] / "cycle.json"
+            if cycle_path.is_file():
+                cycle = json.loads(cycle_path.read_text(encoding="utf-8"))
+            round_idx = int(cycle.get("round") or 0) + 1
+            paths["outgoing"].mkdir(parents=True, exist_ok=True)
+            out_bundle = paths["outgoing"] / f"{settings.fl_site_id}_round{round_idx:02d}.json"
 
             def report(step: int, total: int, message: str) -> None:
                 with self._lock:
                     self._local_bloom_training.update({"step": step, "total": total, "message": message})
 
-            from local_bloom_training import train_local_bloom
-            result = train_local_bloom(labels, base_model, output, report)
-            if result.get("promoted"):
-                active_record = settings.fl_label_store.parent / "active_bloom_model.json"
-                active_record.parent.mkdir(parents=True, exist_ok=True)
-                tmp = active_record.with_suffix(".tmp")
-                tmp.write_text(json.dumps({"model_dir": result["model_dir"],
-                                           "updated_at": int(time.time()),
-                                           "labels_used": len(labels)}, indent=2), encoding="utf-8")
-                os.replace(tmp, active_record)
+            result = train_client_update(
+                site_id=settings.fl_site_id,
+                labels_path=settings.fl_label_store,
+                global_adapter=paths["global_adapter"],
+                round_idx=round_idx,
+                out_bundle=out_bundle,
+                min_labels=max(30, int(settings.fl_auto_train_threshold)),
+                algorithm=str(settings.fl_algorithm or "fedprox"),
+                progress=report,
+            )
             with self._lock:
                 self._local_bloom_training.update({
                     "state": "complete", "finished_at": time.time(), "message": result["message"],
@@ -1334,12 +1397,96 @@ class FrameworkService:
                     "elapsed_seconds": round(time.time() - started, 1),
                 })
         except Exception as exc:
-            logger.exception("Local Bloom training failed")
+            logger.exception("Federated client update failed")
             with self._lock:
                 self._local_bloom_training.update({
-                    "state": "failed", "finished_at": time.time(), "message": "Local training could not complete.",
+                    "state": "failed", "finished_at": time.time(),
+                    "message": "Federated client update could not complete.",
                     "error": str(exc), "elapsed_seconds": round(time.time() - started, 1),
                 })
+
+    def federated_init(self, force: bool = False) -> dict[str, Any]:
+        if self._fl_role() == "client":
+            raise ValueError("This install is client-only; init runs on the coordinator.")
+        from federated_live import init_global_adapter
+
+        paths = self._fl_paths()
+        base = self._bloom_path()
+        # Prefer the packaged FedProx checkpoint as w(0), not a previously promoted live model,
+        # unless force continues from the active pointer.
+        default_base = paths["default_base"]
+        if default_base.is_dir() and (default_base / "config.json").is_file() and not force:
+            base = default_base
+        return init_global_adapter(base_model=base, global_adapter=paths["global_adapter"], force=force)
+
+    def federated_incoming(self) -> dict[str, Any]:
+        from federated_live import list_bundles
+
+        paths = self._fl_paths()
+        return {"bundles": list_bundles(paths["incoming"]), "incoming_dir": str(paths["incoming"])}
+
+    def federated_ingest_bundle(self, source_path: str) -> dict[str, Any]:
+        if self._fl_role() == "client":
+            raise ValueError("Only the coordinator ingests client bundles.")
+        from federated_live import ingest_bundle
+
+        paths = self._fl_paths()
+        return ingest_bundle(Path(source_path), paths["incoming"])
+
+    def federated_aggregate(self, round_idx: int | None = None) -> dict[str, Any]:
+        if self._fl_role() == "client":
+            raise ValueError("Only the coordinator aggregates client updates.")
+        from federated_live import aggregate_updates, list_bundles
+
+        paths = self._fl_paths()
+        cycle_path = paths["global_adapter"] / "cycle.json"
+        cycle = json.loads(cycle_path.read_text(encoding="utf-8")) if cycle_path.is_file() else {}
+        use_round = int(round_idx or (int(cycle.get("round") or 0) + 1))
+        bundles = list_bundles(paths["incoming"])
+        if not bundles:
+            # Single-PC / same-machine installs may leave the client bundle in outgoing/.
+            bundles = list_bundles(paths["outgoing"])
+        # Prefer the target round; fall back to whatever is present so aggregate_updates
+        # can raise a precise "need N sites for round R" error.
+        round_bundles = [b for b in bundles if int(b.get("round") or -1) == use_round]
+        chosen = round_bundles or bundles
+        if not chosen:
+            raise ValueError(
+                f"No client bundles in {paths['incoming']} for round {use_round}. "
+                "Copy each site's outgoing *_roundXX.json into the coordinator incoming folder."
+            )
+        return aggregate_updates(
+            global_adapter=paths["global_adapter"],
+            bundle_paths=[Path(b["path"]) for b in chosen],
+            round_idx=use_round,
+            min_sites=max(1, int(settings.fl_min_sites)),
+            algorithm=str(settings.fl_algorithm or "fedprox"),
+        )
+
+    def federated_promote(self) -> dict[str, Any]:
+        if self._fl_role() == "client":
+            raise ValueError("Only the coordinator promotes the aggregated adapter.")
+        from federated_live import promote_global_adapter
+
+        paths = self._fl_paths()
+        cycle_path = paths["global_adapter"] / "cycle.json"
+        cycle = json.loads(cycle_path.read_text(encoding="utf-8")) if cycle_path.is_file() else {}
+        round_idx = int(cycle.get("round") or 0)
+        out = paths["live_dir"] / f"qwen_bloom_federated_live_round{round_idx:02d}_merged"
+        held = Path(settings.fl_heldout_csv)
+        if not held.is_absolute():
+            held = APP_ROOT / held
+        report = promote_global_adapter(
+            global_adapter=paths["global_adapter"],
+            heldout_csv=held,
+            out_dir=out,
+            tolerance=float(settings.fl_promote_tolerance),
+            active_record=paths["active_record"],
+        )
+        if report.get("accepted"):
+            with self._lock:
+                self._bloom = None
+        return report
 
     def status(self) -> dict[str, Any]:
         # Do not import the ingestion/OCR stack just to render status. OCR

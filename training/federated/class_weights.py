@@ -5,9 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import torch
-from sklearn.utils.class_weight import compute_class_weight
 
 from training.federated.config import BLOOM_LABELS, FederatedLoraConfig
 
@@ -22,8 +20,11 @@ def load_global_class_weights(
     """Balanced weights from the full training corpus (stable across clients).
 
     Per-client ``balanced`` weights on ~300-row shards can reach 10–50 for rare
-  classes and explode both loss and gradients. Global weights stay in ~0.4–1.2.
+    classes and explode both loss and gradients. Global weights stay in ~0.4–1.2.
     """
+    import pandas as pd
+    from sklearn.utils.class_weight import compute_class_weight
+
     df = pd.read_csv(csv_path).dropna(subset=[text_col, label_col])
     df = df[df[label_col].isin(BLOOM_LABELS)]
     y = df[label_col].map(BLOOM_LABELS).astype(int).to_numpy()
@@ -39,12 +40,18 @@ def load_local_class_weights(
     *,
     max_weight: float = 3.0,
 ) -> torch.Tensor:
-    """Per-shard balanced weights with a hard cap (fallback / ablation)."""
-    present = np.unique(labels)
-    weights = compute_class_weight(class_weight="balanced", classes=present, y=labels)
+    """Per-shard balanced weights with a hard cap (no sklearn dependency)."""
+    counts = np.bincount(np.asarray(labels, dtype=np.int64), minlength=len(BLOOM_LABELS)).astype(np.float64)
+    n = float(len(labels))
+    n_present = max(1, int((counts > 0).sum()))
     full = np.ones(len(BLOOM_LABELS), dtype=np.float32)
-    for cls, w in zip(present, weights):
-        full[int(cls)] = float(np.clip(w, 1.0 / max(max_weight, 1e-6), max_weight))
+    lo = 1.0 / max(float(max_weight), 1e-6)
+    hi = float(max_weight)
+    for cls, count in enumerate(counts):
+        if count <= 0:
+            continue
+        weight = n / (n_present * count)
+        full[cls] = float(np.clip(weight, lo, hi))
     return torch.tensor(full, dtype=torch.float)
 
 

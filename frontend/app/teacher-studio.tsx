@@ -107,7 +107,15 @@ type LocalTrainingState = {
   estimated_seconds?: number;
   estimated_remaining_seconds?: number;
   elapsed_seconds?: number;
-  result?: { promoted?: boolean; base_accuracy?: number; candidate_accuracy?: number; message?: string } | null;
+  result?: {
+    promoted?: boolean;
+    base_accuracy?: number;
+    candidate_accuracy?: number;
+    message?: string;
+    bundle_path?: string;
+    round?: number;
+    n_samples?: number;
+  } | null;
 };
 
 type Bloom = { level: string; confidence: number };
@@ -240,6 +248,10 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
   const [showTrainingModal, setShowTrainingModal] = useState(false);
   const [localTraining, setLocalTraining] = useState<LocalTrainingState | null>(null);
   const [trainingStarting, setTrainingStarting] = useState(false);
+  const [flRole, setFlRole] = useState<string>("both");
+  const [flBusy, setFlBusy] = useState("");
+  const [flNote, setFlNote] = useState("");
+  const [incomingCount, setIncomingCount] = useState(0);
   const [answer, setAnswer] = useState("");
   const [summary, setSummary] = useState("");
   const [busy, setBusy] = useState("");
@@ -280,10 +292,51 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
       headers: { Authorization: `Bearer ${token}` },
     }, 1).then((response) => response.json()).then((state) => {
       setLocalTraining(state);
+      if (state.fl_role) setFlRole(String(state.fl_role));
       if (state.state === "running") setShowTrainingModal(true);
       if (state.state === "complete" && state.result?.promoted) setClassifierLoaded(true);
     }).catch(() => undefined);
+    void apiFetch(`${API}/teacher/federated/labels`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }, 1).then((response) => response.json()).then((status) => {
+      if (status.fl_role) setFlRole(String(status.fl_role));
+      const incoming = status.cycle?.incoming_bundles;
+      if (Array.isArray(incoming)) setIncomingCount(incoming.length);
+    }).catch(() => undefined);
   }, [token]);
+
+  async function runCoordinator(action: "init" | "aggregate" | "promote") {
+    setFlBusy(action);
+    setFlNote("");
+    try {
+      const path =
+        action === "init" ? "/teacher/federated/init"
+          : action === "aggregate" ? "/teacher/federated/aggregate"
+            : "/teacher/federated/promote";
+      const response = await apiFetch(`${API}${path}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: action === "aggregate" ? "{}" : undefined,
+      }, 1);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || `Federated ${action} failed.`);
+      setFlNote(result.message || JSON.stringify(result));
+      if (action === "promote" && result.accepted) setClassifierLoaded(true);
+      if (action === "aggregate" || action === "init") {
+        const incoming = await apiFetch(`${API}/teacher/federated/incoming`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }, 1);
+        if (incoming.ok) {
+          const payload = await incoming.json();
+          setIncomingCount(Array.isArray(payload.bundles) ? payload.bundles.length : 0);
+        }
+      }
+    } catch (reason) {
+      setFlNote(String(reason).replace(/^Error:\s*/, ""));
+    } finally {
+      setFlBusy("");
+    }
+  }
 
   useEffect(() => {
     if (localTraining?.state !== "running") return;
@@ -803,6 +856,29 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
         </div>
       </section>
 
+      {(flRole === "coordinator" || flRole === "both") && (
+        <section className="glass-card rounded-[22px] p-5 mt-5" aria-label="Federated coordinator">
+          <p className="eyebrow">Federated coordinator</p>
+          <h2 className="section-title mt-2">Aggregate client updates</h2>
+          <p className="section-copy">
+            Broadcast the FedProx checkpoint, collect weight-only client bundles, run sample-weighted FedAvg,
+            then promote a held-out-checked checkpoint for redeploy. Incoming bundles on this PC: {incomingCount}.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary" disabled={!!flBusy} onClick={() => void runCoordinator("init")}>
+              {flBusy === "init" ? "Initializing…" : "Init shared adapter"}
+            </button>
+            <button type="button" className="btn-secondary" disabled={!!flBusy} onClick={() => void runCoordinator("aggregate")}>
+              {flBusy === "aggregate" ? "Aggregating…" : "Aggregate bundles"}
+            </button>
+            <button type="button" className="btn-primary" disabled={!!flBusy} onClick={() => void runCoordinator("promote")}>
+              {flBusy === "promote" ? "Promoting…" : "Promote & redeploy"}
+            </button>
+          </div>
+          {flNote && <p className="field-hint mt-3" role="status">{flNote}</p>}
+        </section>
+      )}
+
       <section ref={resultsRef} className="mt-5" aria-live="polite" aria-label="Results">
         {!hasResults ? (
           <div className="results-empty">
@@ -964,23 +1040,29 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
               </svg>
             </span>
             <h2 id="local-training-title">
-              {trainingOffer ? "Train the Bloom classifier on this PC?" : localTraining?.state === "running" ? "Training the local classifier" : localTraining?.state === "complete" ? "Local training finished" : "Local training needs attention"}
+              {trainingOffer
+                ? "Run a federated client update?"
+                : localTraining?.state === "running"
+                  ? "Federated client update in progress"
+                  : localTraining?.state === "complete"
+                    ? "Federated client update finished"
+                    : "Federated update needs attention"}
             </h2>
             {trainingOffer && localTraining?.state !== "running" ? (
               <>
-                <p>{trainingOffer.label_count} unique questions have confirmed Bloom levels. You reached the {trainingOffer.threshold}-question milestone.</p>
-                <p>This job fine-tunes the classifier on this PC’s confirmed questions using the CPU. The questions and course files stay on this PC.</p>
-                <p>Estimated time: about {formatDuration(trainingOffer.estimated_seconds)} or longer, depending on this computer. Training needs examples from at least two Bloom levels and promotes the candidate only if it passes a local holdout check.</p>
+                <p>{trainingOffer.label_count} unique questions have confirmed Bloom levels (milestone {trainingOffer.threshold}).</p>
+                <p>This PC will train a FedProx LoRA update from the shared global classifier. Only adapter weights leave this machine; the questions stay here.</p>
+                <p>After training, send the outgoing bundle JSON to the coordinator for FedAvg aggregation and redeploy. Estimated time: about {formatDuration(trainingOffer.estimated_seconds)} on CPU.</p>
                 <div className="error-modal-actions">
                   <button type="button" className="btn-secondary" disabled={trainingStarting} onClick={() => { setTrainingOffer(null); setShowTrainingModal(false); }}>Not now</button>
                   <button type="button" className="btn-primary" disabled={trainingStarting} onClick={() => void startLocalTraining()}>
-                    {trainingStarting ? "Starting…" : "Yes, train locally"}
+                    {trainingStarting ? "Starting…" : "Yes, run client update"}
                   </button>
                 </div>
               </>
             ) : localTraining?.state === "running" ? (
               <>
-                <p>{localTraining.message || "Training with confirmed questions on the CPU…"}</p>
+                <p>{localTraining.message || "Running FedProx client update on confirmed labels…"}</p>
                 <p>Elapsed: {formatDuration(localTraining.elapsed_seconds || 0)} · Estimated remaining: {formatDuration(localTraining.estimated_remaining_seconds || localTraining.estimated_seconds || 0)}</p>
                 {localTraining.total ? (
                   <div className="local-training-progress" role="progressbar" aria-valuenow={Math.round(100 * (localTraining.step || 0) / localTraining.total)} aria-valuemin={0} aria-valuemax={100}>
@@ -992,13 +1074,15 @@ function TeacherStudio({ token, LoadingComponent }: { token: string; LoadingComp
               </>
             ) : localTraining?.state === "complete" ? (
               <>
-                <p>{localTraining.result?.message || "Local training is complete."}</p>
-                {localTraining.result && <p>Holdout accuracy: {Math.round((localTraining.result.base_accuracy || 0) * 100)}% before, {Math.round((localTraining.result.candidate_accuracy || 0) * 100)}% after.</p>}
+                <p>{localTraining.result?.message || "Federated client update is complete."}</p>
+                {localTraining.result?.bundle_path && (
+                  <p className="text-sm">Bundle: <code>{localTraining.result.bundle_path}</code></p>
+                )}
                 <div className="error-modal-actions"><button type="button" className="btn-primary" onClick={() => setShowTrainingModal(false)}>Done</button></div>
               </>
             ) : (
               <>
-                <p>{localTraining?.error || "The local CPU training job could not start."}</p>
+                <p>{localTraining?.error || "The federated client update could not start."}</p>
                 <div className="error-modal-actions">
                   <button type="button" className="btn-secondary" onClick={() => setShowTrainingModal(false)}>Close</button>
                   <button type="button" className="btn-primary" disabled={trainingStarting} onClick={() => void startLocalTraining()}>{trainingStarting ? "Starting…" : "Try again"}</button>
