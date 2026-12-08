@@ -126,6 +126,9 @@ def make_peft_lora_config(config: FederatedLoraConfig | None = None):
     )
 
 
+SUPPORTED_ALGORITHMS = ("fedavg", "fedprox", "scaffold")
+
+
 def effective_prox_mu(algorithm: str, prox_mu: float) -> float:
     """FedProx mu is ignored unless the algorithm is actually FedProx."""
     if str(algorithm).lower().strip() != "fedprox":

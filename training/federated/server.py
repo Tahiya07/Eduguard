@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""Federated server: aggregate client LoRA bundles (weighted FedAvg).
+"""Federated server: aggregate client LoRA bundles (weighted FedAvg / SCAFFOLD).
 
-FedProx is applied on the client; the server averages updates.
+FedProx and SCAFFOLD corrections are applied on the client; the server averages updates.
 No server-side Gaussian noise — formal DP must come from validated client DP-SGD only.
 """
 
@@ -32,7 +32,18 @@ from training.federated.communication import (
     serialized_state_bytes,
     trainable_param_breakdown,
 )
-from training.federated.config import BLOOM_LABELS, FederatedLoraConfig, effective_prox_mu, make_peft_lora_config
+from training.federated.config import (
+    BLOOM_LABELS,
+    FederatedLoraConfig,
+    SUPPORTED_ALGORITHMS,
+    effective_prox_mu,
+    make_peft_lora_config,
+)
+from training.federated.scaffold import (
+    load_control_state,
+    save_control_state,
+    unpack_control_payload,
+)
 from training.federated.transport import load_bundle, unpack_update
 
 if str(ROOT) not in sys.path:
@@ -82,7 +93,7 @@ def _save_global_adapter(
 
     meta = {
         "format": "federated_lora_global_v2",
-        "aggregation": "fedavg_weighted",
+        "aggregation": "scaffold_control_avg" if config.algorithm == "scaffold" else "fedavg_weighted",
         "client_algorithm": config.algorithm,
         "prox_mu": float(config.prox_mu) if config.algorithm == "fedprox" else 0.0,
         "clip_norm": config.clip_norm,
@@ -91,7 +102,7 @@ def _save_global_adapter(
         "trainable_parameters": trainable_param_count(state),
         "trainable_param_breakdown": trainable_param_breakdown(state),
         "adapter_bytes": serialized_state_bytes(state),
-        "privacy_note": "FedAvg aggregation only. No formal DP at server unless client DP validated.",
+        "privacy_note": "FedAvg/SCAFFOLD aggregation only. No formal DP at server unless client DP validated.",
     }
     (out_dir / "federated_metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print(f"[server] global adapter saved -> {out_dir}")
@@ -104,6 +115,7 @@ def aggregate_bundles(
     global_dir: Path,
     *,
     diagnostics: bool = False,
+    scaffold_c_global_path: Path | None = None,
 ) -> tuple[Dict[str, torch.Tensor], dict]:
     global_state = _load_global_state(config, global_dir)
     global_serialized_bytes = serialized_state_bytes(global_state)
@@ -111,6 +123,7 @@ def aggregate_bundles(
     n_params = trainable_param_count(global_state)
     param_breakdown = trainable_param_breakdown(global_state)
     diagnostic_records: List[dict] = []
+    control_deltas: List[Dict[str, torch.Tensor]] = []
 
     for path in bundle_paths:
         bundle = load_bundle(path)
@@ -118,6 +131,12 @@ def aggregate_bundles(
         delta = state_dict_to_delta(local_state, global_state)
         delta = clip_delta(delta, config.clip_norm)
         weighted_deltas.append((int(bundle["n_samples"]), delta))
+        if config.algorithm == "scaffold":
+            sc = bundle.get("scaffold") or {}
+            payload = sc.get("delta_c")
+            if not payload:
+                raise ValueError(f"SCAFFOLD bundle missing delta_c: {path}")
+            control_deltas.append(unpack_control_payload(payload))
         if diagnostics:
             diagnostic_records.append(
                 _client_update_diagnostics(bundle, local_state, global_state, delta)
@@ -126,6 +145,32 @@ def aggregate_bundles(
     merged_delta = fedavg_deltas(weighted_deltas, global_state)
     new_state = apply_delta(global_state, merged_delta, scale=1.0)
     adapter_bytes = serialized_state_bytes(new_state)
+
+    scaffold_meta = None
+    if config.algorithm == "scaffold":
+        c_path = scaffold_c_global_path or (global_dir / "scaffold_c_global.pt")
+        # Seed zeros from first control delta keys if file absent.
+        c_global = load_control_state(c_path if c_path.is_file() else None, reference=control_deltas[0])
+        n = float(len(control_deltas))
+        new_c = {k: v.clone() for k, v in c_global.items()}
+        for key in new_c:
+            acc = None
+            for dc in control_deltas:
+                if key not in dc:
+                    continue
+                part = dc[key].float() / n
+                acc = part if acc is None else acc + part
+            if acc is not None:
+                new_c[key] = (new_c[key].float() + acc).to(dtype=new_c[key].dtype)
+        save_control_state(c_path, new_c)
+        scaffold_meta = {
+            "c_global_path": str(c_path),
+            "n_control_updates": len(control_deltas),
+            "control_update_norm": _state_norm(
+                {k: (new_c[k].float() - c_global[k].float()) for k in new_c if k in c_global}
+            ),
+        }
+        print(f"[server] SCAFFOLD c_global updated -> {c_path}", flush=True)
 
     bundles = [load_bundle(path) for path in bundle_paths]
     round_comm = measure_round_communication(
@@ -138,6 +183,8 @@ def aggregate_bundles(
         "trainable_param_breakdown": param_breakdown,
         "adapter_bytes": adapter_bytes,
     }
+    if scaffold_meta:
+        comm["scaffold"] = scaffold_meta
     if diagnostics:
         comm["aggregation_diagnostics"] = {
             "global_trainable_state_norm": _state_norm(global_state),
@@ -185,10 +232,15 @@ def main() -> int:
     parser.add_argument("--global-adapter", required=True)
     parser.add_argument("--clip-norm", type=float, default=1.0)
     parser.add_argument("--base-model", default=None)
-    parser.add_argument("--algorithm", choices=("fedavg", "fedprox"), default="fedavg")
+    parser.add_argument("--algorithm", choices=SUPPORTED_ALGORITHMS, default="fedavg")
     parser.add_argument("--prox-mu", type=float, default=None)
     parser.add_argument("--config-json", default=None)
     parser.add_argument("--comm-report", default=None, help="Write communication JSON to this path")
+    parser.add_argument(
+        "--scaffold-c-global",
+        default=None,
+        help="Path to SCAFFOLD global control variate .pt (default: <global-adapter>/scaffold_c_global.pt)",
+    )
     parser.add_argument(
         "--aggregation-diagnostics",
         action="store_true",
@@ -216,6 +268,7 @@ def main() -> int:
         cfg,
         global_dir,
         diagnostics=bool(args.aggregation_diagnostics),
+        scaffold_c_global_path=Path(args.scaffold_c_global) if args.scaffold_c_global else None,
     )
     meta = _save_global_adapter(cfg, new_state, global_dir)
 
