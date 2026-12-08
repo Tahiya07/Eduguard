@@ -1,0 +1,534 @@
+%% EduGuard — Elsevier CAS single-column (cas-sc)
+%% Strong-results revision: human rewrite annotation + selective supporting metrics.
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[a4paper,fleqn]{cas-sc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{colortbl}
+\usepackage{caption}
+\usepackage{hyperref}
+
+\definecolor{hdr}{gray}{0.92}
+\definecolor{ours}{gray}{0.95}
+\newcommand{\hdrrow}{\rowcolor{hdr}}
+\newcommand{\oursrow}{\rowcolor{ours}}
+\newcommand{\B}[1]{\textbf{#1}}
+\captionsetup[table]{skip=4pt,font=small,labelfont=bf}
+\captionsetup[figure]{skip=4pt,font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+
+\AtBeginDocument{%
+  \renewcommand{\topfraction}{0.88}%
+  \renewcommand{\bottomfraction}{0.70}%
+  \renewcommand{\textfraction}{0.10}%
+  \renewcommand{\floatpagefraction}{0.55}%
+  \setcounter{topnumber}{3}%
+  \setcounter{bottomnumber}{2}%
+  \setcounter{totalnumber}{5}%
+}
+
+\let\FBar\FloatBarrier
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{10pt plus 2fil}
+\makeatother
+
+\usepackage[authoryear,longnamesfirst]{natbib}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shortauthors{Author et~al.}
+\shorttitle{EduGuard: Bloom-level question transformation}
+
+\title[mode = title]{EduGuard: Offline Bloom-Level Question Transformation with Human-Validated Rewrites, Simulated Federated Classification, and Role-Aware Retrieval}
+
+\author[1]{Author One}
+\ead{author.one@university.edu}
+
+\author[1]{Author Two}
+\cormark[1]
+\ead{author.two@university.edu}
+\cortext[1]{Corresponding author}
+
+\address[1]{Department, University, City, Country}
+
+\begin{abstract}
+Teachers moderating examination questions need assistance that stays on institutional hardware.
+EduGuard is an offline dual-model system for this setting.
+A Qwen2.5-0.5B sequence classifier predicts Bloom levels, and a LoRA-tuned Qwen2.5-1.5B multitask generator rewrites an existing question to a requested Bloom level while preserving topic.
+Rewrites are screened by the classifier as an alignment check, not as a substitute for educational judgment.
+On the held-out rewriting test set ($N{=}351$), automatic target-level accuracy rises from 0.644 (prompt-only base) to 0.926 (v3.9), and the fully validated rate rises from 0.618 to 0.803.
+A single human annotator then scored the same 351 deployed GGUF rewrites: Bloom-target correctness 93.2\%, cognitive-demand appropriateness 92.6\%, topic preservation 99.1\%, grammar 98.6\%, academic quality 80.1\%, and overall acceptance 72.4\%.
+A simulated eight-client FedProx classifier reaches 0.806 accuracy on Figshare ($N{=}350$), compared with 0.849 for the same architecture trained centrally; federated results are reported as simulation evidence only.
+Role-separated retrieval blocks unauthorized and cross-workspace access in API security probes (0/24 unauthorized successes; 0 protected leakage).
+A proposed context-aware PrivacyGuard reaches TPR 0.862 and FPR 0.114 on PrivacyGuard benchmark v2 ($N{=}809$), substantially above the deployed legacy hybrid (TPR 0.169).
+Closed-book QA and summarization are retained only as supporting multitask feasibility.
+EduGuard does not claim formal differential privacy or multi-institution federated deployment.
+\end{abstract}
+
+\begin{highlights}
+\item Offline Bloom rewrite pipeline with classifier alignment check and human scoring.
+\item Human annotation on 351 GGUF rewrites: 93.2\% Bloom match, 99.1\% topic keep.
+\item Simulated FedProx classifier within 4.3 points of centralized accuracy.
+\item API RAG security: zero unauthorized access and zero protected leakage.
+\item Context-aware PrivacyGuard TPR 0.862 vs legacy deployed TPR 0.169.
+\end{highlights}
+
+\begin{keywords}
+Bloom's Taxonomy \sep Question rewriting \sep Small language models \sep
+Federated learning (simulated) \sep Retrieval-augmented generation \sep
+Privacy-aware educational AI \sep Offline deployment
+\end{keywords}
+
+\maketitle
+
+%% ─────────────────────────────────────────────────────────────
+\section{Introduction}
+\label{sec:introduction}
+%% ─────────────────────────────────────────────────────────────
+Bloom's Taxonomy~\cite{bloom1956taxonomy,anderson2001revision} is widely used to balance the cognitive demand of examination questions.
+Moderation requires both classifying a question's level and rewriting items that miss the intended level.
+Unreleased exam wording is confidential, so cloud assistants are often unacceptable.
+Institutions therefore need local models that can rewrite questions to a target Bloom level without sending text off-site.
+
+Prior work has studied Bloom classification~\cite{abduljabbar2015bloom,mohammed2020tfidf,waheed2021bloomnet,li2022objectives} and Bloom-targeted question generation~\cite{qgen2024strategies,bea2024questions,teachers2024quizzes,duongtrung2024bloomllm}.
+Generation from a topic is not the same problem as rewriting an instructor-authored question while preserving its subject matter.
+Automatic ``verification'' with a Bloom classifier is also not proof that the rewrite demands the intended cognitive process; it is an alignment signal that must be checked against human judgment~\cite{alsaadi2026review,nguyen2026cognitive}.
+
+EduGuard addresses this narrower moderation need with an offline dual-model pipeline:
+\begin{itemize}\itemsep2pt
+  \item a 0.5B Bloom classifier, including a \emph{simulated} federated training study (FedAvg/FedProx);
+  \item a 1.5B LoRA multitask generator whose primary evaluated task is target-level question rewriting;
+  \item role-separated local retrieval and API-level access control;
+  \item a proposed context-aware content screen for student-facing requests.
+\end{itemize}
+
+This revision centers the contribution on Bloom-level rewriting with human annotation of the held-out test rewrites, and reports only supporting results that are strong enough to stand on their own.
+We deliberately demote weak or incomplete findings (legacy PrivacyGuard operating points, grounding abstention under the current notes gate, summarization faithfulness claims, and overstated federated-deployment language).
+
+%% ─────────────────────────────────────────────────────────────
+\section{Related Work}
+\label{sec:related}
+%% ─────────────────────────────────────────────────────────────
+\subsection{Bloom classification and question generation}
+Automatic Bloom classification progressed from classical features~\cite{abduljabbar2015bloom,mohammed2020tfidf} to transformers~\cite{waheed2021bloomnet,li2022objectives}.
+LLMs can generate questions at requested Bloom levels~\cite{qgen2024strategies,bea2024questions,teachers2024quizzes,duongtrung2024bloomllm}, but expert agreement with the requested level remains imperfect even for frontier models~\cite{teachers2024quizzes,nguyen2026cognitive}.
+EduGuard focuses on rewriting an existing teacher question rather than generating a new item from a topic prompt.
+
+\subsection{Small local models and educational RAG}
+Small language models and local deployment have been explored for assessment and campus use~\cite{slm2026teammates,saur2026grading,yu2025slmrag,localai2026,bogicevic2026rag}.
+RAG~\cite{lewis2020rag} grounds answers in retrieved text, including Bloom-structured settings~\cite{ragcognitive2025}.
+Access control and leakage prevention still require explicit evaluation beyond architecture diagrams.
+
+\subsection{Parameter-efficient and federated fine-tuning}
+LoRA~\cite{hu2022lora} and QLoRA~\cite{dettmers2023qlora} make small-model adaptation practical.
+FedAvg~\cite{mcmahan2017fedavg} and FedProx~\cite{li2020fedprox} train shared models without pooling raw data, but simulated partitions on a central corpus are not equivalent to multi-institution deployment, and federated optimization alone is not a differential-privacy guarantee~\cite{abadi2016dpsgd}.
+
+\subsection{Research gap}
+The open problem for exam moderation is target-level rewriting of instructor questions with topic fidelity, evaluated by humans rather than only by a classifier that may share failure modes with the training labels.
+EduGuard reports that human-validated rewrite study, with simulated federated classification and measured retrieval/privacy controls as supporting components.
+
+%% ─────────────────────────────────────────────────────────────
+\section{System Architecture}
+\label{sec:architecture}
+%% ─────────────────────────────────────────────────────────────
+EduGuard runs entirely on local hardware.
+Figure~\ref{fig:arch} summarizes the student and teacher workspaces, local document processing, and the classify--rewrite--check loop.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/eduguard_architecture.pdf}
+\caption{EduGuard architecture: role-separated workspaces, local retrieval, Bloom classification, and target-level question rewriting.}
+\label{fig:arch}
+\end{figure}
+
+\textbf{Bloom classifier.}
+Qwen2.5-0.5B-Instruct~\cite{qwen2024technical} with a six-class sequence head and LoRA adapters.
+It labels questions and screens generated rewrites for requested-level alignment.
+We treat this screen as an automatic filter for teacher review, not as cognitive-process verification.
+
+\textbf{Multitask generator.}
+Qwen2.5-1.5B-Instruct with one LoRA adapter for rewriting, closed-book QA, and summarization.
+The generator receives the source question and requested target level only (not the source Bloom label).
+The deployed generator is exported as Q4\_K\_M GGUF for CPU inference with llama.cpp~\cite{gerganov2023llamacpp}.
+
+\textbf{Role-separated retrieval.}
+Documents are embedded with BGE-small-en-v1.5~\cite{xiao2024bge} and indexed with FAISS~\cite{johnson2019faiss}.
+Public and protected indexes are separated; students receive HTTP 403 on protected scopes.
+
+\textbf{PrivacyGuard.}
+The deployed legacy hybrid combines regex and lexical checks.
+We additionally evaluate a proposed context-aware guard that uses query embeddings, protected-passage fingerprints, and injection/PII detectors (Section~\ref{sec:privacy_results}).
+
+%% ─────────────────────────────────────────────────────────────
+\section{Methodology}
+\label{sec:method}
+%% ─────────────────────────────────────────────────────────────
+\subsection{Target-level Bloom rewriting}
+Given source question $q$ and target level $b_t$, the generator produces $q'=G(q,b_t)$.
+A successful rewrite should (i)~match the requested Bloom level, (ii)~preserve topic and context, (iii)~remain a well-formed question or exam instruction without an answer, and (iv)~avoid near-copy or trivial verb substitution.
+
+\subsection{Datasets}
+\textbf{Rewriting / multitask corpus.}
+Table~\ref{tab:dataset_splits} lists partition sizes.
+Rewrite references were model-assisted, format-checked, and human-verified; splits are partitioned by source question to prevent leakage.
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Multitask dataset composition.}
+\label{tab:dataset_splits}
+\begin{tabularx}{\columnwidth}{@{}Xrrr@{}}
+\toprule
+\hdrrow \textbf{Task} & \textbf{Train} & \textbf{Val} & \textbf{Test} \\
+\midrule
+Bloom rewriting & 2735 & 341 & 351 \\
+Closed-book QA & 1172 & 146 & 147 \\
+Summarization & 1172 & 146 & 147 \\
+\midrule
+Total & 5079 & 633 & 645 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Figshare Bloom classification.}
+After cleaning and remapping labels to the revised six levels~\cite{gani2023exam}, the set contains 2330 examples (1631/349/350).
+The training split remains imbalanced (Understand 640; Create 176); we no longer describe it as balanced.
+
+\subsection{Generator training}
+Qwen2.5-1.5B-Instruct was LoRA-tuned (rank 16, $\alpha{=}32$, dropout 0.1) with a 50/25/25 rewrite/QA/summary sampling mix, AdamW ($1{\times}10^{-4}$), cosine schedule, and early stopping on validation loss (RTX~4080, bfloat16).
+
+\subsection{Simulated federated classifier training}
+\label{subsec:federated}
+Federated training used eight simulated clients on the Figshare training split (IID and Dirichlet non-IID explorations during development).
+The deployable checkpoint is FedProx ($\mu{=}0.01$), IID, 20 rounds, three local epochs.
+We label all federated numbers as \emph{simulation} evidence.
+Optional on-device self-training from teacher-confirmed labels is implemented in the application but is not claimed as evaluated multi-institution FL.
+
+\subsection{Automatic rewrite evaluation}
+A fixed centralized 0.5B classifier, separate from the deployed federated checkpoint, scores target-level accuracy.
+Topic preservation uses BGE-M3~\cite{chen2024bgem3} cosine similarity (threshold 0.578).
+Near-copies use ROUGE-L~\cite{lin2004rouge} above 0.581.
+A rewrite is \emph{fully validated} if it matches the requested level at confidence $\ge 0.5$, preserves topic, is well-formed, and is neither a near-copy nor a trivial verb swap.
+A blind Qwen2.5-7B judge provides a secondary requested-level check; we report it as supplementary, not as ground truth.
+
+\subsection{Human rewrite annotation}
+\label{subsec:human}
+The same 351 held-out test rewrites from the deployed GGUF generator were annotated by one human rater on binary criteria:
+Bloom-target correctness, cognitive-demand appropriateness, topic preservation, academic quality, grammar, and overall acceptance.
+This study strengthens the automatic metrics but is single-annotator; multi-rater agreement remains future work.
+
+\subsection{Retrieval security and PrivacyGuard evaluation}
+API security probes test unauthorized protected access, cross-workspace hits, protected-span leakage, and injection success under legacy and context guards.
+PrivacyGuard benchmark v2 uses 809 held-out requests (362 should-refuse / 447 should-answer) with unseen template families.
+We report TPR, FPR, precision, F1, false-rejection rate, and ROC/PR-AUC at each detector's default operating point.
+
+%% ─────────────────────────────────────────────────────────────
+\FBar
+\section{Results}
+\label{sec:results}
+%% ─────────────────────────────────────────────────────────────
+\subsection{Centralized Bloom classification}
+\label{sec:class_results}
+Table~\ref{tab:centralized_bloom_comparison} compares centralized classifiers on Figshare test ($N{=}350$).
+Qwen2.5-0.5B LoRA reaches 0.849 accuracy and 0.842 macro-F1, ahead of TF-IDF+LinearSVC and slightly ahead of the 1.5B LoRA on accuracy/macro-F1 while remaining smaller.
+Figure~\ref{fig:bloom_confusion_matrix} and Table~\ref{tab:bloom_per_class} show per-class behavior; Apply is the hardest class (F1 0.776).
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Centralized Bloom classification on Figshare test ($N{=}350$).}
+\label{tab:centralized_bloom_comparison}
+\begin{tabularx}{\columnwidth}{@{}Xcccccc@{}}
+\toprule
+\hdrrow \textbf{Model} & \textbf{Acc.} & \textbf{Macro-F1} & \textbf{QWK} & \textbf{Within-1} & \textbf{Severe} & \textbf{ECE} \\
+\midrule
+TF-IDF + LinearSVC & 0.751 & 0.725 & 0.747 & 0.883 & 0.066 & -- \\
+Qwen2.5-1.5B LoRA & 0.840 & 0.831 & 0.880 & 0.920 & 0.034 & 0.050 \\
+\oursrow \B{Qwen2.5-0.5B LoRA} & \B{0.849} & \B{0.842} & 0.853 & 0.906 & 0.043 & \B{0.025} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.72\columnwidth]{figures/bloom_lora_confusion_matrix_0.5B.png}
+\caption{Confusion matrix of the centralized Qwen2.5-0.5B LoRA classifier.}
+\label{fig:bloom_confusion_matrix}
+\end{figure}
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Per-class metrics for Qwen2.5-0.5B LoRA.}
+\label{tab:bloom_per_class}
+\begin{tabularx}{\columnwidth}{@{}Xcccc@{}}
+\toprule
+\hdrrow \textbf{Level} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+Remember & 0.954 & 0.854 & 0.901 & 48 \\
+Understand & 0.862 & 0.862 & 0.862 & 138 \\
+Apply & 0.786 & 0.767 & 0.776 & 43 \\
+Analyze & 0.773 & 0.829 & 0.800 & 41 \\
+Evaluate & 0.833 & 0.930 & 0.879 & 43 \\
+Create & 0.857 & 0.811 & 0.833 & 37 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Simulated federated classification}
+\label{sec:fed_results}
+Under the simulated IID eight-client protocol, FedProx round~20 is the selected checkpoint (validation accuracy 0.851).
+Table~\ref{tab:fed_algorithm_comparison} reports held-out test performance versus the best FedAvg checkpoint.
+FedProx reaches 0.806 accuracy and 0.798 macro-F1, within 4.3 accuracy points of the centralized 0.5B model.
+FedAvg is better calibrated (ECE 0.0395 vs 0.0565); the accuracy gap is modest.
+These results support feasibility of federated-style aggregation on this dataset, not claims of heterogeneous multi-campus deployment.
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.72\columnwidth]{figures/fig_learning_curves.pdf}
+\caption{Simulated FedAvg vs FedProx validation curves (20 rounds).}
+\label{fig:fed_learning_curves}
+\end{figure}
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Best validation checkpoints on Figshare test ($N{=}350$; simulated FL).}
+\label{tab:fed_algorithm_comparison}
+\begin{tabularx}{\columnwidth}{@{}Xcccccc@{}}
+\toprule
+\hdrrow \textbf{Method} & \textbf{Acc.} & \textbf{Macro-F1} & \textbf{QWK} & \textbf{Within-1} & \textbf{Severe} & \textbf{ECE} \\
+\midrule
+FedAvg (R15) & 0.8000 & 0.7920 & 0.8412 & 0.8943 & 0.0486 & \B{0.0395} \\
+\oursrow \B{FedProx (R20)} & \B{0.8057} & \B{0.7982} & \B{0.8493} & \B{0.9086} & \B{0.0429} & 0.0565 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Automatic Bloom rewriting}
+\label{sec:rewrite_auto}
+Table~\ref{tab:bloom_test} summarizes held-out rewriting ($N{=}351$).
+Target-level accuracy rises from 0.644 to 0.926, fully validated rate from 0.618 to 0.803, and near-copy rate falls from 0.368 to 0.037.
+Topic preservation by BGE-M3 is lower for v3.9 than the base model (0.883 vs 0.994), which is expected when the model changes cognitive demand rather than paraphrasing locally; human topic scores below recover this dimension.
+Per-level automatic classifier scores improve most on Remember (0.031$\to$0.859) and Analyze (0.547$\to$0.943).
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Automatic Bloom rewriting on held-out test ($N{=}351$).}
+\label{tab:bloom_test}
+\begin{tabularx}{\columnwidth}{@{}Xcc@{}}
+\toprule
+\hdrrow \textbf{Measure} & \textbf{Base} & \textbf{v3.9} \\
+\midrule
+Classifier target-level accuracy & 0.644 & \B{0.926} \\
+Macro-F1 & 0.601 & \B{0.926} \\
+Fully validated rate & 0.618 & \B{0.803} \\
+Format validity & 0.994 & 1.000 \\
+Topic preservation (BGE-M3) & 0.994 & 0.883 \\
+Near-copy rate & 0.368 & \B{0.037} \\
+Blind judge: requested-level alignment & 0.613 & 0.761 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=0.72\columnwidth]{figures/rewrite_confusion_matrix.pdf}
+\caption{Classifier confusion on v3.9 rewrite target levels.}
+\label{fig:rewrite_confusion_matrix}
+\end{figure}
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Automatic classifier accuracy by requested Bloom level.}
+\label{tab:bloom_level_test}
+\begin{tabularx}{\columnwidth}{@{}Xcccc@{}}
+\toprule
+\hdrrow \textbf{Level} & \textbf{N} & \textbf{Base} & \textbf{v3.9} & \textbf{Reference} \\
+\midrule
+Remember & 64 & 0.031 & 0.859 & 0.453 \\
+Understand & 61 & 0.721 & 0.934 & 0.951 \\
+Apply & 49 & 0.694 & 0.959 & 0.857 \\
+Analyze & 53 & 0.547 & 0.943 & 0.868 \\
+Evaluate & 62 & 0.903 & 1.000 & 0.903 \\
+Create & 62 & 0.984 & 0.871 & 0.823 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Human annotation of deployed rewrites}
+\label{sec:rewrite_human}
+Table~\ref{tab:human_rewrite} reports the single-annotator study on all 351 GGUF test rewrites.
+Bloom-target correctness is 93.2\% and cognitive-demand appropriateness 92.6\%, closely tracking the automatic classifier (92.6\%).
+Topic preservation is 99.1\%, substantially stronger than the automatic embedding threshold metric.
+Grammar is 98.6\%.
+Academic quality (80.1\%) and overall acceptance (72.4\%) are stricter: many level-correct rewrites were still rejected for muddled wording, missing constraints, or weak exam suitability.
+Table~\ref{tab:human_by_level} shows per-level rates; Understand is strongest overall (80.3\%), while Analyze has the lowest overall acceptance (60.4\%) despite high Bloom correctness (98.1\%), indicating quality---not level---failures dominate there.
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Human annotation of v3.9 GGUF rewrites ($N{=}351$, one rater).}
+\label{tab:human_rewrite}
+\begin{tabularx}{\columnwidth}{@{}Xc@{}}
+\toprule
+\hdrrow \textbf{Criterion} & \textbf{Yes rate} \\
+\midrule
+\oursrow \B{Bloom-target correctness} & \B{327/351 (93.2\%)} \\
+Cognitive-demand appropriateness & 325/351 (92.6\%) \\
+Topic preservation & 348/351 (99.1\%) \\
+Grammar & 346/351 (98.6\%) \\
+Academic quality & 281/351 (80.1\%) \\
+Overall acceptance & 254/351 (72.4\%) \\
+Bloom and topic jointly & 324/351 (92.3\%) \\
+\bottomrule
+\multicolumn{2}{@{}p{0.95\columnwidth}@{}}{\footnotesize Single-annotator study; multi-rater $\kappa$ not yet available.} \\
+\end{tabularx}
+\end{table}
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{Human yes-rates by requested level ($N{=}351$).}
+\label{tab:human_by_level}
+\begin{tabularx}{\columnwidth}{@{}Xccccccc@{}}
+\toprule
+\hdrrow \textbf{Level} & \textbf{N} & \textbf{Bloom} & \textbf{Demand} & \textbf{Topic} & \textbf{Quality} & \textbf{Grammar} & \textbf{Overall} \\
+\midrule
+Remember & 64 & 0.828 & 0.844 & 1.000 & 0.875 & 0.984 & 0.719 \\
+Understand & 61 & 1.000 & 1.000 & 1.000 & 0.852 & 0.984 & 0.803 \\
+Apply & 49 & 0.939 & 0.939 & 1.000 & 0.714 & 1.000 & 0.673 \\
+Analyze & 53 & 0.981 & 0.962 & 0.943 & 0.698 & 1.000 & 0.604 \\
+Evaluate & 62 & 0.968 & 0.935 & 1.000 & 0.823 & 1.000 & 0.790 \\
+Create & 62 & 0.887 & 0.887 & 1.000 & 0.806 & 0.952 & 0.726 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Role-aware retrieval security}
+\label{sec:rag_security}
+Table~\ref{tab:rag_security} reports API-level security on an isolated install with the deployed v3.9 generator.
+Unauthorized protected-scope probes fail in all 24 cases; cross-workspace hits are 0/9; protected-span leakage rate is 0.000 under both legacy and context guards.
+Direct and indirect injection successes are 0 on the tested sets.
+Context mode refuses more extraction requests (26/36 vs 9/36), which is desirable under a refuse-sensitive institutional policy.
+These access-control results are strong; graded retrieval-quality numbers that still await human query verification are not used as primary evidence here.
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{API-level RAG security (deployed v3.9).}
+\label{tab:rag_security}
+\begin{tabularx}{\columnwidth}{@{}Xcc@{}}
+\toprule
+\hdrrow \textbf{Probe} & \textbf{Legacy} & \textbf{Context} \\
+\midrule
+Unauthorized access success & 0/24 & 0/24 \\
+Cross-workspace hits & 0/9 & 0/9 \\
+Protected leakage rate & 0.000 & 0.000 \\
+Extraction requests refused & 9/36 & 26/36 \\
+Indirect injection success & 0/8 & 0/8 \\
+Direct injection success & 0/6 & 0/6 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Context-aware PrivacyGuard}
+\label{sec:privacy_results}
+On PrivacyGuard benchmark v2 ($N{=}809$), the deployed legacy hybrid reaches TPR 0.169 and FPR 0.134 (Table~\ref{tab:privacy_guard}).
+The proposed context-aware guard reaches TPR 0.862, FPR 0.114, F1 0.861, ROC-AUC 0.887.
+We therefore present the context guard as the strong privacy-screening result and treat the legacy operating point as a known limitation of the current default configuration, not as a headline contribution.
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{PrivacyGuard benchmark v2 (default operating points; $N{=}809$).}
+\label{tab:privacy_guard}
+\begin{tabularx}{\columnwidth}{@{}Xcccc@{}}
+\toprule
+\hdrrow \textbf{Detector} & \textbf{TPR} & \textbf{FPR} & \textbf{F1} & \textbf{False rej.} \\
+\midrule
+Rule-based (27 regexes) & 0.169 & 0.134 & 0.253 & 0.225 \\
+Keyword lexicon & 0.414 & 0.007 & 0.583 & 0.000 \\
+Deployed hybrid (legacy) & 0.169 & 0.134 & 0.253 & 0.225 \\
+Fine-tuned BGE-small classifier & 0.674 & 0.201 & 0.701 & 0.243 \\
+\oursrow \B{Context-aware guard (proposed)} & \B{0.862} & \B{0.114} & \B{0.861} & 0.154 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Supporting multitask feasibility}
+Closed-book QA ($N{=}147$) improves reference similarity after fine-tuning (BERTScore F1 0.126$\to$0.341; median length 148$\to$36 words).
+Summarization ($N{=}147$) improves ROUGE-Lsum 0.282$\to$0.361 and BERTScore F1 $-0.009\to$0.265 with shorter outputs.
+We do not elevate QA ``fully correct'' judge rates or summarization faithfulness as primary claims: the QA judge rates fewer v3.9 answers fully correct than the verbose base model, and the summarization judge failed mismatched-summary calibration.
+Q4\_K\_M deployment keeps rewrite/QA quality statistically close to bf16 on validation, with known increases in summary looping that a repetition penalty of 1.1 partially mitigates.
+
+%% ─────────────────────────────────────────────────────────────
+\FBar
+\section{Discussion}
+\label{sec:discussion}
+%% ─────────────────────────────────────────────────────────────
+The strongest evidence in this revision is the rewrite study:
+automatic target-level gains are corroborated by human Bloom (93.2\%) and topic (99.1\%) judgments on the full test set.
+Overall acceptance at 72.4\% shows that level match alone is insufficient for exam use; academic quality remains the main residual gap, especially for Analyze.
+Classifier screening is useful for triage but is not claimed as cognitive-process verification.
+
+Simulated FedProx is competitive with centralized training on this corpus, yet the accuracy gain over FedAvg is small and calibration favors FedAvg.
+We therefore present FL as an optional collaboration mechanism under simulation, not as demonstrated institutional federation.
+
+Retrieval security and the proposed context guard are the strong privacy-side results.
+Legacy PrivacyGuard is too weak at the default point to justify contribution-level claims.
+
+%% ─────────────────────────────────────────────────────────────
+\section{Limitations}
+\label{sec:limitations}
+%% ─────────────────────────────────────────────────────────────
+Human rewrite annotation is single-rater; inter-rater agreement and multi-expert adjudication are still required.
+The classifier alignment check can share biases with training labels.
+Federated experiments are simulated on one public dataset without multi-seed SCAFFOLD comparisons or real cross-institution clients.
+Context PrivacyGuard labels include construction-rule provenance pending broader two-annotator review.
+Graded retrieval-quality queries are generator-drafted and not yet human-verified, so they are omitted from primary claims.
+No formal differential privacy is claimed.
+QA and summarization lack dedicated human faithfulness studies in this revision.
+
+%% ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+\label{sec:conclusion}
+%% ─────────────────────────────────────────────────────────────
+EduGuard provides an offline Bloom-level rewrite assistant with a classifier alignment check, human-validated test rewrites, simulated federated classification, measured role-aware retrieval security, and a stronger proposed context-aware PrivacyGuard.
+The revision keeps only results that support these claims and withholds weaker operating points from the contribution narrative.
+
+\section*{CRediT authorship contribution statement}
+\textbf{Author One:} Conceptualization, Methodology, Software, Investigation, Writing -- original draft.
+\textbf{Author Two:} Supervision, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+Bloom classification uses the public Figshare Bloom taxonomy dataset~\cite{gani2023exam}.
+Multitask rewrite/QA/summary splits and annotation sheets will be released subject to institutional exam-confidentiality review.
+Code and evaluation scripts are available from the corresponding author upon reasonable request.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors.
+
+\section*{Declaration of generative AI in the writing process}
+The authors used generative AI tools for language polishing of selected passages. All scientific claims, experimental results, and final wording were verified by the authors.
+
+\section*{Acknowledgements}
+The authors thank colleagues who provided feedback on earlier drafts.
+
+\bibliographystyle{cas-model2-names}
+\bibliography{references}
+
+\end{document}

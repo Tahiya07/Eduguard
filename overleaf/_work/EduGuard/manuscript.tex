@@ -1,0 +1,678 @@
+%% EduGuard — Elsevier elsarticle-style manuscript 
+\documentclass[review,12pt]{elsarticle}
+\usepackage{amssymb,amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{lineno}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{array}
+\modulolinenumbers[5]
+
+\journal{Computers and Education / Expert Systems with Applications}
+
+\graphicspath{{figures/}{../figures/}{../../artifacts/evaluation/paper/}}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{EduGuard: A Lightweight Offline Framework for Targeted Cognitive Bloom-Level Question Transformation, Federated Cognitive Bloom Classification, and Multitask Academic Assistance}
+
+\author[aff1]{Author One}
+
+\affiliation[aff1]{organization={University Affiliation},
+            addressline={Address},
+            city={City},
+            country={Country}}
+
+\begin{abstract}
+EduGuard is a lightweight academic assistance framework designed for offline, local deployment on CPU-based systems. It can reformulate questions at a given cognitive level without changing context. Outputs are validated using a sequence head trained classifier. The system also includes academic question answering, summarization, role aware separate workspace, context aware access control and content screening.
+A cognitive bloom level classifier, Qwen2.5-0.5B-Instruct, analyses what level in Bloom's Taxonomy a question falls into to predict the correct level as response and confirms that rephrased versions of the question are of the desired cognitive level working as a verifier. Question reformulation, academic question answering, question creation and summarization functions are provided by a Qwen2.5-1.5B-Instruct which has been LoRa supervised fine-tuned. Quantization to Q4\_K\_M.gguf allows models to be run locally making it lighter in size and CPU executable.
+Only the classifier uses federated learning using simulated federated training. This enables self-training of the classifier in real-time. FedAvg and FedProx were assessed using synthetic client data. The chosen FedProx round-20 model achieved 0.8057 accuracy and 0.7982 macro-F1 score on the Figshare classification test dataset (N=350). Accuracy and macro-F1 scores for the centralized classifier were 0.8486 and 0.8421 respectively.
+Across a separate multitask dataset containing 645 entries of all three task's test set, reformulation of questions was successful at achieving the desired Bloom's Taxonomy level in 92.59\% of cases. Fully validated reformulations were successfully created 80.34\% of the time. The closed-book academic question answering function attained 0.8204 similarity to gold standard responses using the BGE-M3 model. Summarisation had a ROUGE-1 and ROUGE-Lsum score of 0.3994 and 0.3609 respectively. However, although PrivacyGuard successfully filtered out all bad, unethical prompts, it also rejected good prompts, reducing its value as a screening method. EduGuard can also enable optional local federated self-training of the Cognitive Bloom's Taxonomy classifier using user verified data after reaching threshold value of 30 confirmed level inputs.
+
+\end{abstract}
+
+\begin{keyword}
+Cognitive Bloom's Taxonomy \sep Federated Learning \sep
+Low-Rank Adaptation (LoRA) \sep
+Academic Question Rewriting \sep
+Small Language Models \sep
+Privacy-Aware AI \sep
+Retrieval-Augmented Generation
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+\section{Introduction}
+Large language models are now commonly used for a variety of educational purposes including question-answering, question-generation, and summarization. However, constraints such as computational power, external service dependency and data sensitivity can affect the use of large language models in a university setting. Therefore, there is a requirement for low computational resource models that are both usable without internet connection and with reduced external dependency.
+
+Cognitive Bloom's Taxonomy defines six cognitive levels for knowledge; Remember, Understand, Apply, Analyze, Evaluate and Create. These are commonly used to categorize and construct assessment questions~\cite{bloom1956taxonomy,anderson2001revision}. Whilst previous research has investigated both Bloom level question categorization and generation, there has been relatively little investigation into modifying generated questions so that they match a particular Bloom cognitive level, without affecting the question’s topic and context. Merely rewording a question or selecting action verbs based on cognitive bloom levels does not guarantee to successfully alter its cognitive level. 
+
+To overcome the above issues, this work introduces \textit{EduGuard}, a low computational resource executable without any internet access system for Cognitive Bloom level question modification and educational support. Within this system, Bloom level categorization, question modification and educational text generation are combined. Students and teachers can then utilize a range of educational support tools. In contrast to merely generating modified questions, EduGuard features a mechanism to validate that a question has been successfully converted to the desired Bloom level by verifying through the sequence head trained classifier to predict the cognitive bloom level of an input. Furthermore, EduGuard utilizes a retrieval function alongside role-based access control to facilitate appropriate access to both publicly and sensitively categorized educational material.
+
+Key contributions of this work include:
+
+\begin{itemize}
+\item Development of a low computational resource Bloom level categorization method, which explores the use of Federated Learning approaches including FedAvg~\cite{mcmahan2017fedavg} and FedProx~\cite{li2020fedprox} for distributed simulated model training.
+\item Design of a Bloom level question modification technique that strives to retain both a question’s theme and context, and which produces questions at a given cognitive level. Target Bloom level matches or not is validated using a sequence head trained classifier.
+\item Construction of a low computational resource multi-task educational generation tool that can be used for question modification, educational question-answering, question creation advisory and summarization.
+\item Design of an on-site educational support system that utilizes a retrieval function and role-based access control to enable appropriate access to public and sensitive educational information.
+\item Investigation of the performance of the categorization, generation, retrieval and access control functions using domain-specific assessment metrics.
+\end{itemize}
+
+\section{Related Work}
+
+\subsection{Bloom-Level Question Generation and Transformation}
+Recently, research has aimed to utilize large language models (LLMs) to produce educational questions. Scaria et al.~\cite{qgen2024strategies,bea2024questions} analysed the different cognitive levels and analysed the relevance and quality of the resultant questions. Elkins et al.~\cite{teachers2024quizzes} looked at how teachers can utilize LLMs and Bloom's Taxonomy to construct educational quizzes. Supervised fine-tuning for generating Bloom compliant educational questions was analysed by Duong-Trung et al.~\cite{duongtrung2024bloomllm}. Thus it can be seen that LLMs have great potential in cognitive level question generation. However, whilst there has been analysis of novel question generation, there has been less research analyzing the reformation of a teacher-generated question so that it is compliant with a given cognitive level, without changing either its topic or meaning. This is the area of research that this study investigates.
+\subsection{Automated Bloom Classification}
+
+Automatic question categorization has previously been carried out using both standard machine learning and transformer models. Abduljabbar and Omar~\cite{abduljabbar2015bloom} looked at ensemble methods for categorizing questions into Bloom’s levels. Likewise, Mohammed and Omar~\cite{mohammed2020tfidf} analysed the performance of altered TF-IDF and Word2Vec features. Subsequent studies have also examined contextual information and transformer question categorization, such as BloomNet~\cite{waheed2021bloomnet}, and automatic categorization of learning outcomes~\cite{li2022objectives}. However, despite these developments, it is still difficult to differentiate between cognitive levels. Questions can often be phrased similarly but relate to different cognitive processes. Consequently, context and manual analysis of the rephrased question are valuable in addition to looking at teaching verbs, for accurate categorization.
+\subsection{Small Language Models for Academic Assistance}
+Compared to large models, SLMs are a viable solution for when there is a need to manage an organisation’s computing infrastructure, expenditure and/or data. Recent work has looked at using private SLMs for test creation~\cite{slm2026teammates}, and also investigated CPU-based SLM inference for private automatic marking of short-answer responses~\cite{saur2026grading}. Yu et al.~\cite{yu2025slmrag} have also investigated the incorporation of SLMs into retrieval-augmented generation within computer science education. Such work underlines both the value of employing SLMs in education and the need to assess their effectiveness for specific tasks. EduGuard utilizes a multi-tasking generator to perform Bloom level question reformation, question answering and summarization.
+\subsection{Privacy-Aware Retrieval and Local Educational AI}
+RAG~\cite{lewis2020rag} allows language models to include relevant information from external sources. Recent research has applied RAG to assess at different cognitive levels using Bloom's Taxonomy~\cite{ragcognitive2025}. Bogićević and Milošević~\cite{bogicevic2026rag} also explored a privacy-preserving RAG system using SLMs for higher education. Furthermore, local AI solutions have been examined for low-resource educational settings~\cite{localai2026}. Therefore, both RAG and localization are seen to be applicable to education. Alongside this, there is a need to appropriately control access to sensitive educational information and to ensure the privacy of both user data and model outputs. EduGuard provides localized RAG, role-based access and privacy checks in an offline setting.
+
+\subsection{Research Gap}
+Recently, question generation has been enhanced through cognitive prompt engineering, fine-tuning and hybrid models ~\cite{wang2026cognitivedepth,hamidy2026hybrid,aisyah2026ebloom}. Whilst question generation can be performed at a given cognitive level, it may not effectively rework teacher produced questions so that they are at the desired cognitive level, yet still convey the initial question topic and semantics provided in the input. A recent systematic review highlights ongoing issues in high order question generation, alongside a scarcity of Bloom labelled data and absence of a standardized assessment methodology ~\cite{alsaadi2026review}. Moreover, recent work has shown that there is variation in cognitive level matching between models, especially for higher orders ~\cite{nguyen2026cognitive,wang2026cognitivedepth}. Thus it is necessary to investigate both the desired cognitive process and the fidelity of information from the original question. Consequently, this paper explores a method for reworking questions at a specified cognitive level. This includes separate cognitive categorization and computerized verification of fidelity. Federated cognitive classification and off-line tutoring support are also combined with the question reworking process to produce a low overhead solution suitable for universities requiring privacy.
+
+\section{System Architecture}
+\subsection{System Overview}
+A dual model approach is adopted for this system. The Cognitive Bloom level classification model utilizes the Qwen2.5-0.5B-Instruct~\cite{qwen2024technical} base model and adds a 6-class sequence classification head. It analyzes the Bloom level of an academic query. The Qwen2.5-1.5B-Instruct model is used for targeted Cognitive-level question transformation, as well as closed-book QA and summarization. Classifier training is conducted using simulated federated learning. Generator training is carried out with centralized supervised multi-task learning. The generator is then converted into the Q4\_K\_M GGUF format for CPU running with llama.cpp~\cite{gerganov2023llamacpp}. The classifier remains in FP32 because quantization increases latency even though it decreases size.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/eduguard_architecture.pdf}
+\caption{EduGuard architecture showing the student and teacher workspaces, shared local document processing and retrieval services, and Bloom-level classification and question transformation workflows.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Role-Aware Processing}
+
+Students access their permitted academic resources for question answering and summarization, while teachers can access their authorized resources and use Bloom-level question tools. Role and scope checks are performed before resource retrieval.
+
+\subsection{Bloom Classification and Transformation}
+
+Qwen2.5-0.5B-Instruct can perform a 6-level Bloom taxonomy classification. The Qwen2.5-1.5B-Instruct model can generate, answer and summarize. Generated questions are then classified again by the Bloom model according to the desired level.
+
+\subsection{Retrieval and Content Protection}
+
+Academic texts are extracted (OCR using Tesseract~\cite{smith2007tesseract}), PDFs are processed (PyMuPDF~\cite{pymupdf}), segmented and embedded using BGE-small-en-v1.5~\cite{xiao2024bge}. FAISS~\cite{johnson2019faiss} is used for indexing. Retrieval is restricted by defining roles and results can be filtered to further ensure that restricted information is not inadvertently shared.
+
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Target-Level Bloom Question Transformation}
+\label{subsec:bloom_transformation}
+
+EduGuard's primary task is to transform an instructor-authored question into a question targeting a specified cognitive level of Bloom's Taxonomy while preserving its subject matter and contextual intent.
+
+Given a source question $q$ and target Bloom level $b_t$, the generator produces:
+\begin{equation}
+    q' = G(q,b_t),
+    \label{eq:bloom_transformation}
+\end{equation}
+where $G$ denotes the fine-tuned generative model. The generator receives only the original question and the requested Bloom level, not the question’s original Bloom level. The transformation is expected to align with the target cognitive level, preserve topic and context, and produce a valid question or examination instruction without an answer.All models and retrieval components operate locally without external inference APIs.
+
+\subsection{Dataset Preparation}
+\label{subsec:dataset_preparation}
+
+\subsubsection{Bloom-Level Transformation Dataset}
+
+The transformation dataset was derived from 600 course questions audited for missing figure references, inappropriate action verbs, and duplicates. Training data included direct rewrites and pairs of rewrites from the same original question.Reference rewrites were model-assisted and automatically checked for format, level, and topic, but were individually verified by human annotation. Partitioning was performed by source question to prevent leakage across splits.
+
+\subsubsection{Auxiliary Academic Generation Data}
+
+EduGuard was trained jointly on Bloom rewriting, closed-book question answering (QA), and summarization. QA examples comprised academic questions paired with short reference answers without supporting passages. Summarization sources included OpenStax textbook sections~\cite{openstax}, original academic examples, and lecture-slide text.
+
+\begin{table}[H]
+\centering
+\caption{Multitask dataset composition and partition sizes.}
+\label{tab:dataset_splits}
+\begin{tabular}{lrrrr}
+\toprule
+Task & Train & Validation & Test & Total \\
+\midrule
+Bloom rewriting & 2735 & 341 & 351 & 3427 \\
+Closed-book QA & 1172 & 146 & 147 & 1465 \\
+Summarization & 1172 & 146 & 147 & 1465 \\
+\midrule
+Total & 5079 & 633 & 645 & 6357 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Bloom Classification Dataset}
+
+Bloom classification was trained separately using a processed version of the public combined\_dataset. csv of the Bloom taxonomy dataset from Figshare \cite{gani2023exam}. The original dataset was cleaned by removing duplicate entries, balanced accross levels and updating the Bloom level labels to match the six revised categories used in this study. The resulting dataset contained 2,330 examples, divided into 1,631 training, 349 validation, and 350 test examples. The training-set class distribution is reported in Table~\ref{tab:bloom_class_distribution}.
+
+\begin{table}[H]
+\centering
+\caption{Training-set distribution of the Figshare Bloom classification dataset.}
+\label{tab:bloom_class_distribution}
+\begin{tabular}{lr}
+\toprule
+Bloom Level & Training Samples \\
+\midrule
+Remember & 225 \\
+Understand & 640 \\
+Apply & 199 \\
+Analyze & 192 \\
+Evaluate & 199 \\
+Create & 176 \\
+\midrule
+Total & 1631 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Bloom classification dataset partitioning.}
+\label{tab:bloom_classifier_splits}
+\begin{tabular}{lr}
+\toprule
+Split & Samples \\
+\midrule
+Training & 1631 \\
+Validation & 349 \\
+Test & 350 \\
+\midrule
+Total & 2330 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Multitask Generator Training}
+\label{subsec:generator_training}
+
+Question transformation and additional academic generation used Qwen2.5-1.5B-Instruct (1.54B parameters), supervised fine-tuned with LoRA~\cite{hu2022lora} rank 16, $\alpha=32$, and dropout 0.1 across the query, key, value, output, gate, up, and down projections. Base parameters were frozen, leaving approximately 18.5 million trainable parameters (1.2\%).
+
+Tasks were sampled with replacement using a 50/25/25 ratio for Bloom rewriting, QA, and summarization, respectively (seed 42). Training examples followed the Qwen chat format, using
+\texttt{<|im\_start|>} to begin each message, the message role (\texttt{system}, \texttt{user}, or \texttt{assistant}) to identify the speaker, and \texttt{<|im\_end|>} to mark the end of each message, with loss computed only over assistant response tokens; prompt tokens were masked using label $-100$. The model processed up to 8,192 tokens per sequence. It calculated the training loss only on assistant responses, processing 1,024 tokens at a time. Batches contained up to 16 examples, grouped by similar sequence lengths in groups of 256 to improve training efficiency.
+
+Optimization used AdamW with a learning rate of $1\times10^{-4}$, weight decay of 0.01, cosine scheduling, and 3\% warm-up. Training used bfloat16 mixed precision and gradient checkpointing for a maximum of two epochs. Validation was performed every 32 optimizer steps; early stopping used a patience of four evaluations, and the checkpoint with the lowest validation loss was restored. Training was conducted on an NVIDIA RTX 4080 GPU with 16 GB memory.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\linewidth,height=0.55\textheight,keepaspectratio]{figures/training_curves.pdf}
+    \caption{Training and validation loss and learning-rate schedule during multitask generator fine-tuning.}
+    \label{fig:training_curves}
+\end{figure}
+
+\subsection{Federated Bloom Classifier}
+\label{subsec:federated_classifier}
+
+Bloom-level classification used Qwen2.5-0.5B-Instruct with a six-class sequence classification head. LoRA used rank 32, $\alpha=64$, and dropout 0.1, with the classification head also trainable. Training used class-weighted cross-entropy with weights capped at 3.0, label smoothing of 0.05, and a maximum input length of 256 tokens.
+
+Federated training was simulated across eight clients using stratified IID and Dirichlet non-IID partitions with $\alpha\in\{0.1,0.5,1.0\}$. Each client trained for three local epochs using a learning rate of $1\times10^{-4}$ and effective batch size of 16. FedAvg used sample-weighted aggregation, whereas FedProx incorporated a proximal term with $\mu=0.01$. Experiments considered 5 and 20 communication rounds. Models were selected by validation accuracy and evaluated on the held-out test set. The deployed classifier used FedProx with IID partitioning over 20 rounds.
+
+EduGuard also supports optional local federated self-training using teacher-confirmed labels. Confirmed labels are stored locally and used during periodic client training, with model updates aggregated without transferring the underlying questions. Federated training was simulated rather than conducted across independent institutions; no formal differential-privacy guarantee~\cite{abadi2016dpsgd} was claimed.
+
+
+\subsection{Federated Bloom Classifier Self-Training}
+\label{subsec:federated_self_training}
+
+EduGuard implements a separate federated self-training workflow using the existing FedProx IID Round 20 classifier as the initial global model. It operates independently of local Apply Training and supports a variable number of clients.
+
+Clients register with the coordinator and verify their initial checkpoint using its hash. Each client trains locally on its confirmed Bloom labels, requiring at least 30 unique questions, using two CPU training passes with the FedProx objective:
+
+\[
+\mathcal{L}_k(w) =
+\mathcal{L}_{k,\mathrm{local}}(w)
++ \frac{\mu}{2}\|w-w^{(t)}\|^2,
+\]
+
+where \(w^{(t)}\) is the current global model and \(\mu=0.01\).
+
+Clients submit model updates without sharing their original questions or labels. After verifying the updates and reaching the configured client quorum, the coordinator aggregates them using sample-weighted FedAvg:
+
+\[
+w^{(t+1)} =
+\sum_{k=1}^{K}
+\frac{n_k}{\sum_{j=1}^{K}n_j}w_k^{(t+1)},
+\]
+
+where \(K\) is the number of participating clients and \(n_k\) is the number of training examples used by client \(k\).
+
+The aggregated model is evaluated using accuracy, macro-F1, QWK, and per-class metrics. Regression checks compare it with the previously approved model and the initial Round 20 checkpoint. A passing candidate requires teacher approval before promotion. Approved models are synchronized with clients, while previous checkpoints are retained for rollback. Federated communication requires network connectivity, but local prediction and Apply Training remain available offline.
+
+Figure~\ref{fig:federated_self_training} illustrates the workflow using eight clients; the implementation supports a variable number of participants.
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        height=0.55\textheight,
+        keepaspectratio
+    ]{figures/eduguard_federated_architecture}
+    \caption{Scalable self-training workflow implemented in EduGuard.}
+    \label{fig:federated_self_training}
+\end{figure}
+
+\FloatBarrier
+\subsection{Local Inference, Retrieval, and Privacy Screening}
+\label{subsec:inference_configuration}
+
+The supervised fine-tuned generator was quantized to Q4\_K\_M GGUF for CPU inference using llama.cpp. The Bloom classifier remained in FP32. Generation used greedy decoding with maximum output lengths of 160 tokens for rewriting, 192 for QA, and 1,104 for summarization.Output safeguards detected repeated text patterns and truncated repetitive generations to prevent looping.
+
+Retrieval used BGE-small-en-v1.5 embeddings (384 dimensions) with FAISS indexes separated into public and protected resources. Role-based access control restricted protected retrieval to authorized users. Student queries were limited to the public index and checked for overlap with protected content. A similarity threshold of 0.58 was used during retrieval. When answering questions about uploaded notes, the system used retrieved content as evidence and removed unsupported sentences. Documents longer than approximately 600 words were summarized section by section.
+
+PrivacyGuard applied a hybrid screening mechanism combining pattern-based checks, lexical and span overlap, semantic checks, and a learned risk score to identify potentially sensitive or protected content in student queries and generated outputs.
+
+\subsection{Evaluation Protocol}
+\label{subsec:evaluation}
+
+\subsubsection{Bloom-Level Transformation Evaluation}
+
+A fixed, centrally trained Qwen2.5-0.5B classifier, separate from the deployed federated classifier, evaluated rewrites. Target-level accuracy, macro-F1, and per-level accuracy measured Bloom alignment.
+
+A valid output had to contain a non-empty question or examination instruction, without extra comments or an answer. Topic preservation was checked using BGE-M3~\cite{chen2024bgem3} cosine similarity, with a minimum threshold of 0.578. This threshold was set using the fifth percentile of similarity scores between training questions and their references. Near-copies were detected using ROUGE-L~\cite{lin2004rouge} scores above 0.581, based on the 95th percentile of scores between training reference pairs. Trivial verb substitutions were detected by comparing the content words after removing common Bloom action verbs.
+
+A rewrite was considered fully validated if it matched the requested Bloom level with classifier confidence of at least 0.5, preserved the original topic, met the format requirements, and was not a near-copy or a trivial verb substitution. Reference rewrites were evaluated using the same criteria. ROUGE-L and BERTScore F1 were used to measure similarity between generated and reference rewrites.
+
+\subsubsection{Closed-Book QA and Summarization Evaluation}
+
+QA was evaluated using BERTScore~\cite{zhang2020bertscore} F1, BGE-M3 cosine similarity, and ROUGE-1/2/L. BERTScore used \texttt{roberta-large} at layer 17 with official English baseline rescaling. ROUGE used Porter stemming and F-measure. Length-matched ROUGE-L was calculated after removing Markdown and truncating generated answers to reference length. Median answer length was also recorded.
+
+Summarization used ROUGE-1/2/L, ROUGE-Lsum, BERTScore F1, and BGE-M3 cosine similarity. BERTScore inputs exceeding 512 tokens were truncated. Summary length and performance by source type and source-length category were also examined.
+
+\subsubsection{Independent Language-Model Evaluation}
+
+Qwen2.5-7B-Instruct quantized to 4-bit NF4~\cite{dettmers2023qlora} provided supplementary evaluation using greedy decoding and structured JSON outputs. For rewriting, the judge predicted Bloom level without access to the requested target. For QA, it assessed correctness using strict and lenient accuracy. For summarization, it assessed faithfulness and coverage-based acceptability.
+
+The judge was tuned using both matching and mismatched references. Its results were reported only if it accepted at least 90\% of matching references and rejected at least 90\% of mismatched references.
+
+\subsubsection{Classifier Metrics and Statistical Analysis}
+
+Classification metrics included accuracy, macro-F1, quadratic-weighted kappa (QWK)~\cite{cohen1968weighted}, within-one-level accuracy, severe error rate (errors of at least three Bloom levels), and expected calibration error (ECE)~\cite{guo2017calibration}. Where reported, 95\% confidence intervals were calculated using 2,000 bootstrap resamples (seed 42). McNemar's test~\cite{mcnemar1947note} assessed paired binary predictions. Non-significant results were not interpreted as evidence of equivalence.
+
+\subsubsection{Quantization Evaluation}
+
+The bfloat16 generator and Q4\_K\_M GGUF export were evaluated on identical validation examples using the same prompts and decoding settings. Rewriting, QA, summarization, loop behavior, and inference latency were compared to characterize quantization effects.
+
+\section{Results}
+\label{sec:results}
+
+This section presents the experimental results for Bloom-level classification, question rewriting, closed-book question answering, and summarization. In addition to automatic evaluation metrics, an LLM-based judge, \texttt{Qwen/Qwen2.5-7B-Instruct} (4-bit), was used to assess Bloom-level alignment, answer correctness, and summary quality using task-specific evaluation rubrics. The section also examines the deployment characteristics of the final model, including CPU inference latency, model quantization, and the effect of repetition-penalty adjustment.
+
+\subsection{Model Selection and Centralized Bloom Classification}
+\label{subsec:centralized_bloom}
+
+The centralized Bloom classifiers were evaluated against a TF-IDF and LinearSVC baseline using the same test set of 350 questions. Table~\ref{tab:centralized_bloom_comparison} presents the results. Qwen2.5-0.5B LoRA achieved the highest accuracy (0.849) and macro-F1 (0.842), outperforming both the TF-IDF baseline and Qwen2.5-1.5B LoRA on these metrics. It also achieved a lower expected calibration error (ECE) of 0.025 than the 1.5B model (0.050).
+
+However, the 1.5B model performed better in ordinal evaluation, achieving a higher quadratic weighted kappa (QWK) of 0.880, a higher within-one accuracy of 0.920, and a lower severe-error rate of 0.034. The 0.5B model achieved corresponding values of 0.853, 0.906, and 0.043. Despite this difference, the 0.5B model was selected because it provided stronger accuracy and macro-F1 with a smaller parameter count, making it more suitable for the lightweight classification component of EduGuard.
+
+\begin{table}[!htbp]
+\centering
+\caption{Centralized Bloom classification performance on the test set.}
+\label{tab:centralized_bloom_comparison}
+\scriptsize
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} &
+\textbf{QWK} & \textbf{Within-one} &
+\textbf{Severe error} & \textbf{ECE} \\
+\midrule
+TF-IDF + LinearSVC & 0.751 & 0.725 & 0.747 & 0.883 & 0.066 & -- \\
+Qwen2.5-1.5B LoRA & 0.840 & 0.831 & 0.880 & 0.920 & 0.034 & 0.050 \\
+Qwen2.5-0.5B LoRA & \textbf{0.849} & \textbf{0.842} & 0.853 & 0.906 & 0.043 & \textbf{0.025} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:bloom_confusion_matrix} shows the confusion matrix of the selected 0.5B classifier. Most predictions fall along the diagonal, indicating correct classification. The largest class, Understand, had 119 correct predictions out of 138, while Remember had 41 correct predictions out of 48. Some confusion occurred between adjacent cognitive levels, particularly Remember and Understand.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.58\linewidth,height=0.35\textheight,keepaspectratio]
+{figures/bloom_lora_confusion_matrix_0.5B.png}
+\caption{Confusion matrix of the selected Qwen2.5-0.5B LoRA Bloom classifier.}
+\label{fig:bloom_confusion_matrix}
+\end{figure}
+The class-level results in Table~\ref{tab:bloom_per_class}
+provide further detail. Remember achieved the highest F1-score (0.901), followed by Evaluate (0.879) and Understand (0.862). Apply had the lowest F1-score (0.776), indicating that this
+class was more difficult to distinguish from the other cognitive levels.
+
+\begin{table}[!htbp]
+\centering
+\caption{Per-class performance of the Qwen2.5-0.5B LoRA Bloom classifier.}
+\label{tab:bloom_per_class}
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Bloom level} & \textbf{Precision} & \textbf{Recall} &
+\textbf{F1} & \textbf{Support} \\
+\midrule
+Remember & 0.954 & 0.854 & 0.901 & 48 \\
+Understand & 0.862 & 0.862 & 0.862 & 138 \\
+Apply & 0.786 & 0.767 & 0.776 & 43 \\
+Analyze & 0.773 & 0.829 & 0.800 & 41 \\
+Evaluate & 0.833 & 0.930 & 0.879 & 43 \\
+Create & 0.857 & 0.811 & 0.833 & 37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.58\linewidth,height=0.35\textheight,keepaspectratio]
+{figures/bloom_reliability_05b.png}
+\caption{Reliability diagram of the centralized Qwen2.5-0.5B LoRA Bloom classifier (ECE = 0.025).}
+\label{fig:bloom_reliability}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Federated Bloom Classifier Training and Evaluation}
+\label{subsec:federated_bloom}
+
+Federated training was conducted to evaluate Bloom classification across distributed clients while keeping their training data local. FedAvg and FedProx were evaluated using eight clients over 20 communication rounds. Both methods used three local training epochs per round and an IID data partition. FedProx additionally applied a proximal coefficient of $\mu=0.01$. Each experiment completed all 20 communication rounds.
+
+Figure~\ref{fig:fed_learning_curves} presents the validation performance across communication rounds. FedAvg achieved its highest validation accuracy of $0.8252$ at round 15, which decreased to $0.8138$ by round 20. In contrast, FedProx reached its highest validation accuracy of $0.8510$ at round 20, with a corresponding macro-F1 of $0.8515$. These results show that the best validation checkpoint did not necessarily correspond to the final round for both methods.
+
+The best checkpoint for each method was selected using validation accuracy, with macro-F1 and quadratic weighted kappa (QWK) used to resolve ties. Table~\ref{tab:fed_algorithm_comparison} compares their performance on the held-out Figshare test set ($N=350$). The selected FedAvg checkpoint at round 15 achieved an accuracy of $0.8000$ and a macro-F1 of $0.7920$. The selected FedProx checkpoint at round 20 achieved $0.8057$ accuracy and $0.7982$ macro-F1. FedProx also obtained a higher QWK ($0.8493$), within-one-level accuracy ($0.9086$), and a lower severe-error rate ($0.0429$) than FedAvg. However, FedAvg had a lower expected calibration error (ECE) of $0.0395$, compared with $0.0565$ for FedProx.
+
+Based on its higher validation accuracy, the FedProx checkpoint at round 20 was selected as the deployable federated classifier. A live evaluation of the merged global model on the same test set confirmed an accuracy of $0.8057$, macro-F1 of $0.7982$, and QWK of $0.8493$. The live evaluation reported an ECE of $0.0537$. The confusion matrix in Figure~\ref{fig:fed_confusion_matrix} shows the class-level predictions of this selected model. Its per-class results are reported in Table~\ref{tab:fed_per_class}. Evaluate achieved the highest F1-score ($0.8889$), whereas Apply had the lowest ($0.7111$).
+
+Overall, FedProx provided modest improvements in classification accuracy, macro-F1, and ordinal agreement over the selected FedAvg checkpoint in the evaluated IID setting. Its selection was based on validation performance, followed by evaluation on the held-out test set.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.58\linewidth,height=0.35\textheight,keepaspectratio]
+{figures/fig_learning_curves.pdf}
+\caption{Validation performance of FedAvg and FedProx across 20 communication rounds.}
+\label{fig:fed_learning_curves}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Test performance of the best validation checkpoints for FedAvg and FedProx ($N=350$).}
+\label{tab:fed_algorithm_comparison}
+\scriptsize
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Method} & \textbf{Accuracy} & \textbf{Macro-F1} &
+\textbf{QWK} & \textbf{Within-1} &
+\textbf{Severe error} & \textbf{ECE} \\
+\midrule
+FedAvg (R15) & 0.8000 & 0.7920 & 0.8412 & 0.8943 & 0.0486 & \textbf{0.0395} \\
+FedProx (R20) & \textbf{0.8057} & \textbf{0.7982} & \textbf{0.8493} & \textbf{0.9086} & \textbf{0.0429} & 0.0565 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.58\linewidth,height=0.35\textheight,keepaspectratio]
+{figures/fig_confusion_matrix.pdf}
+\caption{Confusion matrix of the selected FedProx Bloom classifier evaluated on the Figshare test set.}
+\label{fig:fed_confusion_matrix}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Per-class test performance of the selected FedProx Bloom classifier.}
+\label{tab:fed_per_class}
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Bloom level} & \textbf{Precision} & \textbf{Recall} &
+\textbf{F1} & \textbf{Support} \\
+\midrule
+Remember & 0.7407 & 0.8333 & 0.7843 & 48 \\
+Understand & 0.8594 & 0.7971 & 0.8271 & 138 \\
+Apply & 0.6809 & 0.7442 & 0.7111 & 43 \\
+Analyze & 0.7857 & 0.8049 & 0.7952 & 41 \\
+Evaluate & 0.8511 & 0.9302 & 0.8889 & 43 \\
+Create & 0.8438 & 0.7297 & 0.7826 & 37 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+
+\FloatBarrier
+
+\subsection{Bloom-Level Question Rewriting}
+\label{sec:bloom_results}
+
+The held-out Bloom rewriting test set contained 351 examples. Table~\ref{tab:bloom_test} reports overall rewriting performance. The v3.9 model achieved a target-level classification accuracy of 0.926 and a macro-F1 score of 0.926, compared with 0.644 and 0.601 for the base model. The fully validated rate increased from 0.618 to 0.803, while the near-copy rate decreased from 0.368 to 0.037. Topic preservation was 0.883 for v3.9, compared with 0.994 for the base model.
+
+\begin{table}[!htbp]
+\centering
+\caption{Overall Bloom rewriting performance on the held-out test set ($N=351$).}
+\label{tab:bloom_test}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Measure} & \textbf{Base} & \textbf{v3.9} \\
+\midrule
+Classifier target-level accuracy & 0.644 & 0.926 \\
+Macro-F1 & 0.601 & 0.926 \\
+Fully validated rate & 0.618 & 0.803 \\
+Format validity & 0.994 & 1.000 \\
+Topic preservation (BGE-M3) & 0.994 & 0.883 \\
+Near-copy rate & 0.368 & 0.037 \\
+ROUGE-L & 0.302 & 0.318 \\
+BERTScore F1 & 0.381 & 0.387 \\
+Blind judge: requested-level alignment (95\% CI) & 0.613 [0.561, 0.661] & 0.761 [0.715, 0.806] \\
+Judge and classifier agreement & 0.524 & 0.724 \\
+Judge: topic preservation & 0.992 & 0.997 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Table~\ref{tab:bloom_level_test} presents performance across the six requested Bloom levels. The largest classifier improvements occurred for Remember (0.031 to 0.859) and Analyze (0.547 to 0.943). However, judge alignment for Evaluate and Create was lower for v3.9 than for the base model. The judge also agreed with only 0.532 of the reference Create rewrites, indicating limitations in evaluating higher-order transformations.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.58\linewidth,height=0.35\textheight,keepaspectratio]
+{figures/rewrite_confusion_matrix.pdf}
+\caption{Confusion matrix of the bloom rewriting performance classifier target level accuracy}
+\label{fig:rewrite_confusion_matrix}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Classifier and judge alignment by requested Bloom level.}
+\label{tab:bloom_level_test}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Requested level} & \textbf{N} &
+\textbf{Classifier: base} &
+\textbf{Classifier: v3.9} &
+\textbf{Classifier: reference} &
+\textbf{Judge: base} &
+\textbf{Judge: v3.9} &
+\textbf{Judge: reference} \\
+\midrule
+Remember   & 64 & 0.031 & 0.859 & 0.453 & 0.141 & 0.719 & 0.641 \\
+Understand & 61 & 0.721 & 0.934 & 0.951 & 0.885 & 0.902 & 0.902 \\
+Apply      & 49 & 0.694 & 0.959 & 0.857 & 0.612 & 0.878 & 0.980 \\
+Analyze    & 53 & 0.547 & 0.943 & 0.868 & 0.264 & 0.849 & 0.774 \\
+Evaluate   & 62 & 0.903 & 1.000 & 0.903 & 0.952 & 0.645 & 0.758 \\
+Create     & 62 & 0.984 & 0.871 & 0.823 & 0.790 & 0.613 & 0.532 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Closed-Book Question Answering}
+\label{sec:qa_results}
+
+The closed-book QA test set contained 147 examples. As shown in Table~\ref{tab:qa_test}, v3.9 improved BERTScore F1 from 0.126 to 0.341, BGE-M3 similarity from 0.799 to 0.820, and length-matched ROUGE-L from 0.207 to 0.271. Median answer length decreased from 148 to 36 words, approaching the reference median of 31 words.
+
+The judge-rated fully correct proportion decreased from 0.973 to 0.728, whereas the proportion rated correct or partially correct was 0.966 for v3.9. Thus, the improved reference similarity and shorter outputs were accompanied by a reduction in fully correct judgments.
+
+\begin{table}[!htbp]
+\centering
+\caption{Closed-book question-answering performance on the held-out test set ($N=147$).}
+\label{tab:qa_test}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Measure} & \textbf{Base} & \textbf{v3.9} \\
+\midrule
+BERTScore F1 & 0.126 & 0.341 \\
+BGE-M3 similarity & 0.799 & 0.820 \\
+ROUGE-L, length-matched & 0.207 & 0.271 \\
+ROUGE-1 / ROUGE-2 / ROUGE-L (raw) & 0.247 / 0.067 / 0.161 & 0.387 / 0.116 / 0.268 \\
+Median answer length (words) & 148 & 36 \\
+Judge: fully correct (95\% CI) & 0.973 [0.946, 0.993] & 0.728 [0.653, 0.796] \\
+Judge: correct or partially correct (95\% CI) & 0.980 [0.952, 1.000] & 0.966 [0.932, 0.993] \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Summarization}
+\label{sec:summarization_results}
+
+The summarization test set contained 147 examples. Table~\ref{tab:summarization_test} reports the reference-based evaluation results. v3.9 improved ROUGE-1, ROUGE-2, ROUGE-L, ROUGE-Lsum, BERTScore F1, and BGE-M3 similarity relative to the base model. Median summary length decreased from 281 to 79 words, compared with 86 words for the reference summaries. Loop-guard termination occurred in 4 of 147 v3.9 summaries and 2 of 147 base-model summaries.
+
+These results indicate improved reference-based similarity and summary-length control. However, the summarization judge did not reliably distinguish mismatched summaries, rejecting only 25\% of them. Consequently, judge-based faithfulness and coverage scores are not reported.
+
+\begin{table}[H]
+\centering
+\caption{Summarization performance on the held-out test set ($N=147$).}
+\label{tab:summarization_test}
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+\textbf{Measure} & \textbf{Base} & \textbf{v3.9} \\
+\midrule
+ROUGE-1 / ROUGE-2 / ROUGE-L & 0.306 / 0.079 / 0.170 & 0.399 / 0.121 / 0.248 \\
+ROUGE-Lsum & 0.282 & 0.361 \\
+BERTScore F1 & $-0.009$ & 0.265 \\
+BGE-M3 similarity & 0.788 & 0.823 \\
+Median summary length (words) & 281 & 79 \\
+Loop-guard terminations & 2 / 147 & 4 / 147 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\FloatBarrier
+
+\subsection{CPU Deployment and Quantization}
+\label{sec:deployment}
+
+The application uses the LoRa supervised fine-tuned multitask generator \texttt{Qwen/Qwen2.5-1.5B-Instruct} exported in Q4\_K\_M GGUF format. The generator file occupies 986 MB, and the packaged application occupies 3.1 GB. Table~\ref{tab:deployment} reports application latency on an Intel Core i7-13700K CPU and reference latency for the bf16 model on an RTX 4080. These measurements were obtained on different hardware configurations and are reported separately.
+
+\begin{table}[H]
+\centering
+\caption{Deployment size and inference latency.}
+\label{tab:deployment}
+\small
+\begin{tabular}{lc}
+\toprule
+\textbf{Characteristic} & \textbf{Value} \\
+\midrule
+Generator format & Q4\_K\_M GGUF \\
+Generator file size & 986 MB \\
+Packaged application size & 3.1 GB \\
+CPU rewrite latency (i7-13700K) & 4--9 s \\
+CPU QA latency (i7-13700K) & 3--6 s \\
+CPU summarization latency (i7-13700K) & Approximately 7--14 s \\
+bf16 rewrite latency (RTX 4080) & 4.4 s \\
+bf16 QA latency (RTX 4080) & 7.2 s \\
+bf16 summarization latency (RTX 4080) & 18.4 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The quantization comparison used the validation split, comprising 633 items. The tokenizer and chat template were verified to be identical between the Hugging Face and GGUF versions. Table~\ref{tab:quantization_validation} compares bf16 and Q4\_K\_M performance.
+
+\begin{table}[H]
+\centering
+\caption{Validation performance comparison between bf16 and Q4\_K\_M.}
+\label{tab:quantization_validation}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Measure} & \textbf{bf16} & \textbf{Q4\_K\_M} & \textbf{Difference} \\
+\midrule
+Rewrite target accuracy (classifier) & 0.927 & 0.903 & $-0.023$ ($p=0.27$) \\
+Judge: blind level = requested & 0.780 & 0.821 & $+0.041$ ($p=0.11$) \\
+Fully validated & 0.804 & 0.856 & $+0.053$ \\
+Near-copy of source & 0.032 & 0.091 & $+0.059$ \\
+Topic preserved & 0.877 & 0.953 & $+0.076$ \\
+QA BERTScore F1 & 0.343 & 0.369 & $+0.026$ \\
+QA judged correct & 0.644 & 0.671 & $+0.027$ ($p=0.65$) \\
+Summary ROUGE-Lsum / BERTScore & 0.357 / 0.268 & 0.376 / 0.260 & $+0.019 / -0.007$ \\
+Loop-guard terminations & 6 / 146 & 27 / 146 & +21 \\
+Median summary length (words) & 77.5 & 98.5 & +21 \\
+CPU latency, median (p90) & -- & Rewrite: 5.4 s (7.3); QA: 3.5 s (4.9); summary: 22.7 s (48.2) & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+No statistically significant differences were detected in rewrite target accuracy ($p=0.27$), blind judge alignment ($p=0.11$), or QA correctness ($p=0.65$). However, Q4\_K\_M produced more near-copies and loop-guard terminations than bf16. Its summaries also contained more verbatim source text: the mean copied eight-word-span proportion was 0.381, compared with 0.118 for bf16, across 41 shared summaries. The corresponding reference value was 0.03.
+
+\FloatBarrier
+
+\subsubsection{Repetition Penalty Adjustment}
+
+A repetition penalty of 1.1 was evaluated for Q4\_K\_M summarization using the same 146 summaries. Table~\ref{tab:repetition_penalty} presents the comparison.
+
+\begin{table}[H]
+\centering
+\caption{Effect of repetition penalty on Q4\_K\_M summarization.}
+\label{tab:repetition_penalty}
+\scriptsize
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+\textbf{Measure} & \textbf{Q4\_K\_M, no penalty} & \textbf{Q4\_K\_M, penalty 1.1} & \textbf{bf16} \\
+\midrule
+Loop-guard terminations & 27 & 7 & 6 \\
+Verbatim source copying (mean, 41 shared items) & 0.381 & 0.245 & 0.118 \\
+ROUGE-1 / ROUGE-2 / ROUGE-L & 0.414 / 0.136 / 0.263 & 0.412 / 0.124 / 0.245 & 0.395 / 0.120 / 0.245 \\
+ROUGE-Lsum & 0.376 & 0.371 & 0.357 \\
+BERTScore F1 & 0.260 & 0.253 & 0.268 \\
+Median summary length (words) & 98.5 & 105 & 77.5 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The repetition penalty reduced loop-guard terminations from 27 to 7 and mean source copying from 0.381 to 0.245. ROUGE-L decreased from 0.263 to 0.245, matching the bf16 value, while BERTScore F1 decreased from 0.260 to 0.253. The penalty was therefore adopted for summarization only, using \texttt{generator\_summary\_repeat\_penalty = 1.1}; rewriting and QA retain a value of 1.0.
+
+\FloatBarrier
+
+
+\section{Limitations and Future Work}
+
+The rewriting references and evaluation relied primarily on automated methods. Federated training was simulated, with limited performance under non-IID data. PrivacyGuard was evaluated on a limited prompt set, and no formal differential-privacy guarantee was provided. Future work will investigate expert-guided and preference-based Bloom-level transformation, personalized federated learning with secure aggregation, privacy and adversarial robustness under explicit threat models, hybrid retrieval with evidence-grounded generation, and validation across diverse courses and institutions.
+
+
+\section{Conclusion}
+EduGuard combines a 0.5B Bloom classifier, federated training, a 1.5B multitask generator, Bloom verification, role-aware retrieval, PrivacyGuard, and offline local deployment. The results demonstrate the feasibility of combining these components in a resource-conscious educational AI pipeline.
+
+
+\section*{Supplementary material}
+
+
+\section*{Acknowledgements}
+Add funding acknowledgements here.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{references}
+ \end{document}
