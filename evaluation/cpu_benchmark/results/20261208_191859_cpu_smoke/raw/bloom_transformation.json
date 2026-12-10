@@ -1,0 +1,460 @@
+{
+  "task": "bloom_transformation",
+  "mode": "direct",
+  "device_mode": "cpu",
+  "started_utc": "2026-12-08T13:23:43Z",
+  "pid": 4432,
+  "protocol": {
+    "warmup": 1,
+    "runs": 1,
+    "sample_interval_s": 0.1,
+    "uss_sample_interval_s": 1.0,
+    "sampling": "RSS, USS and system CPU sampled by a separate monitor process (pid 22160); request-boundary snapshots taken outside timed regions"
+  },
+  "env_applied": {
+    "HF_HUB_OFFLINE": "1",
+    "HF_DATASETS_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "GGML_VK_VISIBLE_DEVICES": "",
+    "GENERATOR_GPU_LAYERS": "0",
+    "DATA_DIR": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\results\\20261208_191859_cpu_smoke\\_workspace\\bloom_transformation",
+    "EDUGUARD_WARMUP_ON_STARTUP": "0"
+  },
+  "errors": [],
+  "load_stages": [
+    {
+      "stage": "generator_load_and_warmup",
+      "latency_s": 38.799035300005926,
+      "peak_rss_mb_sampled": 2370.79,
+      "peak_uss_mb_sampled": 1419.8,
+      "mem_after": {
+        "t": 1796736295.009887,
+        "rss_mb": 1605.33,
+        "vms_mb": 6284.54,
+        "vms_semantics": "private_commit_pagefile",
+        "private_bytes_mb": 6284.54,
+        "peak_working_set_mb": 2379.46,
+        "shared_mb": null,
+        "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+        "uss_mb": 657.78,
+        "rss_minus_uss_mb": 947.55,
+        "num_threads": 49
+      },
+      "info": {
+        "primed_prompts": [
+          "target_rewrite",
+          "question_answering",
+          "summarization"
+        ]
+      }
+    },
+    {
+      "stage": "bloom_classifier_load",
+      "latency_s": 7.39890880000894,
+      "peak_rss_mb_sampled": 2693.64,
+      "peak_uss_mb_sampled": 1859.3,
+      "mem_after": {
+        "t": 1796736302.5097046,
+        "rss_mb": 2393.32,
+        "vms_mb": 8265.48,
+        "vms_semantics": "private_commit_pagefile",
+        "private_bytes_mb": 8265.48,
+        "peak_working_set_mb": 2695.18,
+        "shared_mb": null,
+        "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+        "uss_mb": 1849.52,
+        "rss_minus_uss_mb": 543.8,
+        "num_threads": 50
+      },
+      "info": {
+        "loaded": true,
+        "teacher_only": true,
+        "checkpoint": "qwen_bloom_merged0.5B"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "phase": "warmup",
+      "index": 0,
+      "item_id": "eduguard_v3_1_010-Remember",
+      "status": "ok",
+      "latency_s": 56.53053079999518,
+      "peak_rss_mb_sampled": 2225.24,
+      "peak_uss_mb_sampled": 2135.98,
+      "rss_before_mb": 1917.96,
+      "rss_after_mb": 2149.46,
+      "uss_after_mb": 1983.98,
+      "process_cpu_time_s": 319.0938,
+      "process_cpu_util_pct": 564.5,
+      "process_cpu_util_pct_of_machine": 47.0,
+      "system_cpu_util_pct_mean": 84.1,
+      "rss_samples": 447,
+      "uss_samples": 53,
+      "uss_read_s_mean": 0.1004,
+      "type": "target_level_rewrite",
+      "attempts": 2,
+      "generator": "v3.9",
+      "verified_level": "Remember",
+      "reached_target": true,
+      "needs_review": false,
+      "rewrite_chars": 94,
+      "generator_calls": 2,
+      "prompt_tokens": 1894,
+      "completion_tokens": 25,
+      "prompt_eval_tokens": 604,
+      "decode_tokens": 25,
+      "generator_wall_s": 42.3574,
+      "completion_tokens_per_s": 0.59,
+      "decode_tokens_per_s": 7.394,
+      "prompt_eval_tokens_per_s": 19.921,
+      "finish_reasons": [
+        "stop",
+        "stop"
+      ],
+      "length_capped_calls": 0
+    },
+    {
+      "phase": "measured",
+      "index": 0,
+      "item_id": "eduguard_v3_1_010-Understand",
+      "status": "ok",
+      "latency_s": 111.85581479998655,
+      "peak_rss_mb_sampled": 2110.32,
+      "peak_uss_mb_sampled": 1995.5,
+      "rss_before_mb": 1995.88,
+      "rss_after_mb": 1924.77,
+      "uss_after_mb": 1896.88,
+      "process_cpu_time_s": 508.1875,
+      "process_cpu_util_pct": 454.3,
+      "process_cpu_util_pct_of_machine": 37.9,
+      "system_cpu_util_pct_mean": 58.4,
+      "rss_samples": 754,
+      "uss_samples": 103,
+      "uss_read_s_mean": 0.1654,
+      "type": "target_level_rewrite",
+      "attempts": 2,
+      "generator": "v3.9",
+      "verified_level": "Apply",
+      "reached_target": false,
+      "needs_review": false,
+      "rewrite_chars": 105,
+      "generator_calls": 2,
+      "prompt_tokens": 1902,
+      "completion_tokens": 34,
+      "prompt_eval_tokens": 586,
+      "decode_tokens": 34,
+      "generator_wall_s": 83.9923,
+      "completion_tokens_per_s": 0.405,
+      "decode_tokens_per_s": 4.326,
+      "prompt_eval_tokens_per_s": 10.221,
+      "finish_reasons": [
+        "stop",
+        "stop"
+      ],
+      "length_capped_calls": 0
+    }
+  ],
+  "memory": {
+    "baseline": {
+      "t": 1796736223.3587167,
+      "rss_mb": 22.04,
+      "vms_mb": 13.18,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 13.18,
+      "peak_working_set_mb": 22.04,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 11.56,
+      "rss_minus_uss_mb": 10.48,
+      "num_threads": 4
+    },
+    "after_import": {
+      "t": 1796736256.174421,
+      "rss_mb": 385.89,
+      "vms_mb": 2504.01,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2504.01,
+      "peak_working_set_mb": 386.89,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 326.7,
+      "rss_minus_uss_mb": 59.19,
+      "num_threads": 40
+    },
+    "after_load": {
+      "t": 1796736302.5805485,
+      "rss_mb": 2396.16,
+      "vms_mb": 8265.99,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 8265.99,
+      "peak_working_set_mb": 2695.18,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 1851.38,
+      "rss_minus_uss_mb": 544.78,
+      "num_threads": 50
+    },
+    "gguf_mapped_resident_after_load": {
+      "value_mb": 940.37,
+      "files": [
+        "qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf"
+      ]
+    },
+    "end": {
+      "t": 1796736472.8711994,
+      "rss_mb": 1927.84,
+      "vms_mb": 10603.77,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 10603.77,
+      "peak_working_set_mb": 2695.18,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 1899.63,
+      "rss_minus_uss_mb": 28.21,
+      "num_threads": 64
+    },
+    "lifetime_peak_rss_mb": 2695.18,
+    "lifetime_peak_rss_method": "Windows peak working set (PROCESS_MEMORY_COUNTERS.PeakWorkingSetSize)",
+    "gguf_mapped_resident_end": {
+      "value_mb": 940.37,
+      "files": [
+        "qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf"
+      ]
+    }
+  },
+  "static": {
+    "gguf_metadata": {
+      "general.name": "Merged",
+      "general.architecture": "qwen2",
+      "general.file_type": "15",
+      "general.quantization_version": "2",
+      "general.size_label": "1.5B",
+      "qwen2.block_count": "28",
+      "qwen2.context_length": "32768"
+    },
+    "generator": {
+      "model_path": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\models\\gguf\\qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+      "n_ctx": 4096,
+      "n_threads": 8,
+      "n_threads_batch": 10,
+      "prompt_cache_mb": 768,
+      "n_gpu_layers_setting": 0,
+      "primed_prompts": [
+        "target_rewrite",
+        "question_answering",
+        "summarization"
+      ],
+      "rewrite_model": "shared generator (blend disabled)"
+    },
+    "bloom_classifier": {
+      "checkpoint": "qwen_bloom_merged0.5B",
+      "model_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\models\\qwen_bloom_merged0.5B",
+      "quantized": false
+    }
+  },
+  "inputs": {
+    "dataset": "rewrite_test",
+    "pool_size": 351,
+    "repeated_inputs": false
+  },
+  "import": {
+    "latency_s": 32.26128609999432,
+    "peak_rss_mb_sampled": 385.38,
+    "mem_after": {
+      "t": 1796736256.1088252,
+      "rss_mb": 385.38,
+      "vms_mb": 2503.15,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2503.15,
+      "peak_working_set_mb": 385.38,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 326.7,
+      "rss_minus_uss_mb": 58.68,
+      "num_threads": 40
+    }
+  },
+  "models": [
+    "Qwen2.5-1.5B multitask GGUF (llama.cpp)",
+    "Qwen2.5-0.5B Bloom classifier (verification)"
+  ],
+  "cpu_verification": {
+    "status": "verified_cpu",
+    "failed_checks": [],
+    "checks": [
+      {
+        "check": "torch_version",
+        "value": "2.14.0+cpu",
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "torch_build_cuda",
+        "value": null,
+        "passed": null,
+        "required": false,
+        "note": "CUDA toolkit version the wheel was built with (None = CPU-only wheel)"
+      },
+      {
+        "check": "torch_cuda_available_in_process",
+        "value": false,
+        "passed": true,
+        "required": true,
+        "note": "must be False in CPU mode"
+      },
+      {
+        "check": "torch_cuda_initialized",
+        "value": false,
+        "passed": true,
+        "required": true,
+        "note": "CUDA context never created"
+      },
+      {
+        "check": "torch_num_threads",
+        "value": 10,
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "llama_cpp_version",
+        "value": "0.2.89",
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "llama_cpp_build_supports_gpu_offload",
+        "value": false,
+        "passed": null,
+        "required": false,
+        "note": "False = this llama.cpp build can only execute on the CPU"
+      },
+      {
+        "check": "llama_cpp_system_info",
+        "value": "AVX = 1 | AVX_VNNI = 0 | AVX2 = 1 | AVX512 = 0 | AVX512_VBMI = 0 | AVX512_VNNI = 0 | AVX512_BF16 = 0 | FMA = 1 | NEON = 0 | SVE = 0 | ARM_FMA = 0 | F16C = 1 | FP16_VA = 0 | WASM_SIMD = 0 | BLAS = 0 | SSE3 = 1 | SSSE3 = 1 | VSX = 0 | MATMUL_INT8 = 0 | LLAMAFILE = 1 | ",
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "generator_n_gpu_layers_requested",
+        "value": 0,
+        "passed": true,
+        "required": true,
+        "note": "value passed to Llama(n_gpu_layers=...)"
+      },
+      {
+        "check": "generator_n_gpu_layers_effective",
+        "value": 0,
+        "passed": true,
+        "required": true,
+        "note": "llama_model_params.n_gpu_layers of the loaded model"
+      },
+      {
+        "check": "rewrite_model_separate_instance",
+        "value": false,
+        "passed": null,
+        "required": false,
+        "note": "blended rewrite model disabled; rewrites use the shared generator"
+      },
+      {
+        "check": "bloom_classifier_parameter_devices",
+        "value": [
+          "cpu"
+        ],
+        "passed": true,
+        "required": true,
+        "note": "all parameters on cpu"
+      },
+      {
+        "check": "bloom_classifier_parameter_dtypes",
+        "value": [
+          "float32"
+        ],
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "gpu_runtime_libraries_loaded",
+        "value": [],
+        "passed": true,
+        "required": true,
+        "note": "CUDA/ROCm/Vulkan/Metal runtime DLLs mapped into the process"
+      }
+    ]
+  },
+  "runtime_environment": {
+    "packages": {
+      "torch": "2.14.0+cpu",
+      "transformers": "5.17.0",
+      "peft": "0.11.1",
+      "llama_cpp": "0.2.89",
+      "faiss": "1.8.0",
+      "numpy": "1.26.4",
+      "psutil": "7.2.2",
+      "fastapi": "0.115.6",
+      "uvicorn": "0.34.0",
+      "pydantic": "2.13.5",
+      "pydantic_settings": "2.7.1",
+      "httpx": "0.28.1",
+      "tokenizers": "0.23.2",
+      "safetensors": "0.8.0"
+    },
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "HIP_VISIBLE_DEVICES": "",
+      "GGML_VK_VISIBLE_DEVICES": "",
+      "GENERATOR_GPU_LAYERS": "0",
+      "GENERATOR_MODEL_PATH": "models/gguf/qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+      "BLOOM_MODEL_DIR": null,
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1",
+      "HF_DATASETS_OFFLINE": "1",
+      "OMP_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    },
+    "settings": {
+      "generator_model_path": "models/gguf/qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+      "generator_gpu_layers": 0,
+      "generator_threads": 8,
+      "generator_batch_threads": 10,
+      "generator_context_tokens": 4096,
+      "generator_prompt_cache_mb": 768,
+      "generator_answer_tokens": 160,
+      "generator_summary_tokens": 384,
+      "generator_rewrite_tokens": 96,
+      "generator_section_summary_tokens": 224,
+      "generator_summary_repeat_penalty": 1.1,
+      "generator_summary_sectioned_min_chars": 3500,
+      "generator_rewrite_lora_scale": 0.0,
+      "bloom_model_size": "0.5b",
+      "bloom_use_quantized": false,
+      "bloom_model_dir": null,
+      "retrieval_encoder": "bge-small",
+      "offline_mode": true,
+      "bloom_gate_threshold": 0.4,
+      "notes_min_relevance": 0.58,
+      "app_root": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard",
+      "data_dir": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\results\\20261208_191859_cpu_smoke\\_workspace\\bloom_transformation"
+    }
+  },
+  "blocked_network_connections": [],
+  "latency_measured_ok": {
+    "n": 1,
+    "mean": 111.85581479998655,
+    "median": 111.85581479998655,
+    "min": 111.85581479998655,
+    "max": 111.85581479998655,
+    "std": null,
+    "p95": null,
+    "na_reason": "std and p95 need at least 2 successful measured requests"
+  },
+  "finished_utc": "2026-12-08T13:27:53Z"
+}

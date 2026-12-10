@@ -1,0 +1,209 @@
+%% ═════════════════════════════════════════════════════════════
+%%  Blank template — Elsevier CAS single-column (cas-sc v2.3)
+%%  Replace every \ph{placeholder} and delete what you do not need.
+%% ═════════════════════════════════════════════════════════════
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[a4paper,fleqn]{cas-sc}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage{caption}
+
+%% ── table styling ────────────────────────────────────────────
+\definecolor{hdr}{gray}{0.92}     % header band
+\definecolor{ours}{gray}{0.95}    % highlight for "our" rows
+\newcommand{\hdrrow}{\rowcolor{hdr}}
+\newcommand{\oursrow}{\rowcolor{ours}}
+\newcommand{\B}[1]{\textbf{#1}}
+\newcommand{\ph}[1]{\textcolor{blue}{[#1]}} % placeholder marker; delete when done
+\captionsetup[table]{skip=4pt,font=small,labelfont=bf}
+\captionsetup[figure]{skip=4pt,font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.15}
+
+%% ── author notes (set \authornotestrue to show them) ─────────
+\newif\ifauthornotes
+\authornotesfalse
+\newcommand{\AN}[1]{\ifauthornotes{\color{red}\,[\textbf{Author check:} #1]}\fi}
+
+\AtBeginDocument{%
+  \renewcommand{\topfraction}{0.88}%
+  \renewcommand{\bottomfraction}{0.70}%
+  \renewcommand{\textfraction}{0.10}%
+  \renewcommand{\floatpagefraction}{0.55}%
+  \setcounter{topnumber}{3}%
+  \setcounter{bottomnumber}{2}%
+  \setcounter{totalnumber}{5}%
+}
+
+\let\FBar\FloatBarrier
+\makeatletter
+\setlength{\@fptop}{0pt}            % float-only pages start at the top
+\setlength{\@fpsep}{10pt plus 2fil} % ...instead of being vertically centred
+\makeatother
+
+\usepackage[authoryear,longnamesfirst]{natbib}
+
+\begin{document}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
+
+\shortauthors{First Author et~al.}
+\shorttitle{Short running title}
+
+\title[mode = title]{Full Title of the Article}
+
+\author[1]{First Author}
+\ead{name@example.com}
+
+\author[2]{Second Author}
+\cormark[1]
+\ead{name@example.com}
+\cortext[1]{Corresponding author}
+
+\address[1]{Department, University, City, Country}
+\address[2]{Department, University, City, Country}
+
+%% ─────────────────────────────────────────────────────────────
+\begin{abstract}
+\ph{Abstract text, single paragraph, typically 150--250 words.}
+\end{abstract}
+
+%% Optional — many Elsevier journals ask for these:
+% \begin{highlights}
+% \item \ph{Highlight 1, max. 85 characters}
+% \item \ph{Highlight 2}
+% \item \ph{Highlight 3}
+% \end{highlights}
+
+\begin{keywords}
+\ph{keyword one} \sep \ph{keyword two} \sep \ph{keyword three} \sep \ph{keyword four}
+\end{keywords}
+
+\maketitle
+
+%% ─────────────────────────────────────────────────────────────
+\section{Introduction}
+\label{sec:introduction}
+%% ─────────────────────────────────────────────────────────────
+\ph{Motivation and problem statement.} Cite in parentheses with
+\citep{lamport1994latex} or in the text with \citet{knuth1984texbook}.
+Refer to sections with Section~\ref{sec:results}.
+
+The contributions are:
+\begin{itemize}\itemsep2pt
+  \item \ph{Contribution 1}.
+  \item \ph{Contribution 2}.
+\end{itemize}
+
+%% ─────────────────────────────────────────────────────────────
+\section{Related Work}
+\label{sec:related}
+%% ─────────────────────────────────────────────────────────────
+\subsection{\ph{Topic A}}
+\ph{Text.}
+
+\subsection{\ph{Topic B}}
+\ph{Text.}
+
+%% ─────────────────────────────────────────────────────────────
+\section{Method}
+\label{sec:method}
+%% ─────────────────────────────────────────────────────────────
+\ph{Text.} An example numbered equation:
+\begin{equation}
+y = f(x;\theta).
+\label{eq:example}
+\end{equation}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\columnwidth]{figures/example-figure.pdf}
+\caption{\ph{Figure caption.}}
+\label{fig:example}
+\end{figure}
+
+%% ─────────────────────────────────────────────────────────────
+\section{Experimental Setup}
+\label{sec:setup}
+%% ─────────────────────────────────────────────────────────────
+\ph{Data, training, baselines, evaluation protocol.}
+
+%% ─────────────────────────────────────────────────────────────
+\FBar
+\section{Results}
+\label{sec:results}
+%% ─────────────────────────────────────────────────────────────
+Table~\ref{tab:example} shows the table style used throughout.
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\caption{\ph{Table caption.}}
+\label{tab:example}
+\begin{tabularx}{\columnwidth}{@{}Xrrr@{}}
+\toprule
+\hdrrow \textbf{Method} & \textbf{Metric 1} & \textbf{Metric 2} & \textbf{Metric 3} \\
+\midrule
+\ph{Baseline A} & 0.000 & 0.000 & 0.000 \\
+\ph{Baseline B} & 0.000 & 0.000 & 0.000 \\
+\oursrow \B{\ph{Ours}} & \B{0.000} & \B{0.000} & \B{0.000} \\
+\bottomrule
+\multicolumn{4}{@{}p{0.95\columnwidth}@{}}{\footnotesize \ph{Table footnote.}} \\
+\end{tabularx}
+\end{table}
+
+%% ─────────────────────────────────────────────────────────────
+\FBar
+\section{Discussion}
+\label{sec:discussion}
+%% ─────────────────────────────────────────────────────────────
+\ph{Text.}
+
+%% ─────────────────────────────────────────────────────────────
+\section{Limitations}
+\label{sec:limitations}
+%% ─────────────────────────────────────────────────────────────
+\ph{Text.}
+
+%% ─────────────────────────────────────────────────────────────
+\section{Conclusion}
+\label{sec:conclusion}
+%% ─────────────────────────────────────────────────────────────
+\ph{Text.}
+
+%% ── End-matter usually required by Elsevier journals ─────────
+%% Check the journal's Guide for Authors for the exact wording.
+\section*{CRediT authorship contribution statement}
+\textbf{\ph{Author 1}:} Conceptualization, Methodology, Writing -- original draft.
+\textbf{\ph{Author 2}:} Supervision, Writing -- review \& editing.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or
+personal relationships that could have appeared to influence the work reported in
+this paper.
+
+\section*{Data availability}
+\ph{Describe where the data and code can be accessed.}
+
+\section*{Funding}
+\ph{Funding sources, or: This research did not receive any specific grant from funding
+agencies in the public, commercial, or not-for-profit sectors.}
+
+\section*{Declaration of generative AI in the writing process}
+\ph{Statement if applicable; otherwise remove.}
+
+\section*{Acknowledgements}
+\ph{Acknowledgements.}
+
+%% Bibliography
+\bibliographystyle{cas-model2-names}
+\bibliography{sample-refs}
+
+\end{document}

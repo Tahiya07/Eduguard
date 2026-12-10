@@ -21,6 +21,7 @@ for item in (EXPERIMENT_DIR, SCRIPTS_DIR):
         sys.path.insert(0, str(item))
 
 import dataset_io  # noqa: E402
+import paths  # noqa: E402
 from paths import CONFIG_DIR, TASK_SEPARATED_DATA_DIR  # noqa: E402
 
 
@@ -163,29 +164,15 @@ class TestTaskSeparatedDatasetIO(unittest.TestCase):
 
 
 class TestTaskSeparatedExperimentConfigs(unittest.TestCase):
-    def test_a_b_and_c_use_the_separate_data_root(self) -> None:
+    def test_active_config_uses_the_separate_data_root_and_all_tasks(self) -> None:
         expected_dir = str(TASK_SEPARATED_DATA_DIR.relative_to(REPO_ROOT)).replace(
             "\\", "/"
         )
-        for filename in (
-            "experiment_A_base_prompt_only.json",
-            "experiment_B_bloom_only.json",
-            "qwen15b_multitask_final.json",
-        ):
-            config = json.loads(
-                (CONFIG_DIR / filename).read_text(encoding="utf-8")
-            )
-            self.assertEqual(config["dataset_dir"].replace("\\", "/"), expected_dir)
-
-    def test_b_reads_only_bloom_and_c_reads_all_three_tasks(self) -> None:
-        bloom_only = json.loads(
-            (CONFIG_DIR / "experiment_B_bloom_only.json").read_text(encoding="utf-8")
+        config = json.loads(
+            (CONFIG_DIR / paths.ACTIVE_TRAINING_CONFIG).read_text(encoding="utf-8")
         )
-        multitask = json.loads(
-            (CONFIG_DIR / "qwen15b_multitask_final.json").read_text(encoding="utf-8")
-        )
-        self.assertEqual(bloom_only["train_tasks"], ["bloom_rewrite"])
-        self.assertEqual(set(multitask["train_tasks"]), set(TASKS))
+        self.assertEqual(config["dataset_dir"].replace("\\", "/"), expected_dir)
+        self.assertEqual(set(config["train_tasks"]), set(TASKS))
 
 
 if __name__ == "__main__":

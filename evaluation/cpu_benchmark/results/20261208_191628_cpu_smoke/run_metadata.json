@@ -1,0 +1,35 @@
+{
+  "run_id": "20261208_191628_cpu_smoke",
+  "started_utc": "2026-12-08T13:16:29Z",
+  "command": "python.exe -m evaluation.cpu_benchmark.run_benchmark --smoke --tasks embedding_passages,retrieval,bloom_classification --warmup 1 --runs 3",
+  "device": "cpu",
+  "warmup": 1,
+  "runs": 3,
+  "smoke": true,
+  "tasks": [
+    "embedding_passages",
+    "retrieval",
+    "bloom_classification"
+  ],
+  "workers": [
+    {
+      "task": "embedding_passages",
+      "available_ram_mb_before": 1392.8,
+      "exit_code": 0,
+      "wall_s": 28.76
+    },
+    {
+      "task": "retrieval",
+      "available_ram_mb_before": 1509.1,
+      "exit_code": 0,
+      "wall_s": 27.7
+    },
+    {
+      "task": "bloom_classification",
+      "available_ram_mb_before": 1855.8,
+      "exit_code": 0,
+      "wall_s": 39.34
+    }
+  ],
+  "finished_utc": "2026-12-08T13:18:14Z"
+}

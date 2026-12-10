@@ -2,7 +2,7 @@
 """Local teacher-client Bloom LoRA training; exports integrity-protected update bundle.
 
 Matches centralized train_qwen_bloom.py architecture.
-Supports FedAvg and FedProx. Client DP-SGD may use the FedProx objective;
+Supports FedAvg, FedProx, and SCAFFOLD. Client DP-SGD may use the FedProx objective;
 privacy is from Opacus DP-SGD, not from the proximal term.
 """
 
@@ -17,7 +17,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 from peft import PeftModel, get_peft_model
@@ -40,11 +39,20 @@ from training.federated.class_weights import resolve_class_weights
 from training.federated.config import (
     BLOOM_LABELS,
     FederatedLoraConfig,
+    SUPPORTED_ALGORITHMS,
     TEACHER_ROLE,
     effective_prox_mu,
     make_peft_lora_config,
 )
 from training.federated.execution_stats import read_trainer_execution_stats
+from training.federated.scaffold import (
+    apply_scaffold_grad_correction,
+    load_control_state,
+    pack_control_payload,
+    save_control_state,
+    scaffold_delta_c,
+    zeros_like_state,
+)
 from training.federated.transport import pack_update, save_bundle
 from training.federated.dp import load_dp_lock, resolve_dp_lock_path
 from training.federated.dp_training import dp_config_from_lock, train_local_adapter_dp
@@ -111,6 +119,40 @@ class _WeightedTrainer(Trainer):
         return (loss, outputs) if return_outputs else loss
 
 
+class _ScaffoldTrainer(_WeightedTrainer):
+    """FedAvg-style local trainer with SCAFFOLD control-variate gradient correction."""
+
+    def __init__(self, c_global=None, c_local=None, **kwargs):
+        super().__init__(**kwargs)
+        self._c_global = {k: v.detach().cpu().clone() for k, v in (c_global or {}).items()}
+        self._c_local = {k: v.detach().cpu().clone() for k, v in (c_local or {}).items()}
+
+    def training_step(self, model, inputs, num_items_in_batch=None):
+        model.train()
+        inputs = self._prepare_inputs(inputs)
+        with self.compute_loss_context_manager():
+            loss = self.compute_loss(model, inputs)
+        if self.args.n_gpu > 1:
+            loss = loss.mean()
+        self.accelerator.backward(loss)
+        if self._c_global and self._c_local:
+            # Align control tensors to named_parameters keys used by Grad.
+            named = {
+                name: param
+                for name, param in model.named_parameters()
+                if param.requires_grad
+            }
+            c_g = {}
+            c_i = {}
+            for name in named:
+                if name in self._c_global and name in self._c_local:
+                    c_g[name] = self._c_global[name]
+                    c_i[name] = self._c_local[name]
+            if c_g:
+                apply_scaffold_grad_correction(model, c_g, c_i)
+        return loss.detach()
+
+
 def _resolve_training_precision() -> tuple[torch.dtype, bool, bool]:
     """Return (model_dtype, trainer_fp16, trainer_bf16) with mutually compatible settings."""
     if not torch.cuda.is_available():
@@ -152,6 +194,10 @@ def train_local_adapter(
     df: pd.DataFrame,
     config: FederatedLoraConfig,
     global_dir: Path | None,
+    *,
+    scaffold_c_global_path: Path | None = None,
+    scaffold_c_local_path: Path | None = None,
+    scaffold_c_out_path: Path | None = None,
 ) -> tuple[dict, int, dict]:
     random.seed(config.seed)
     np.random.seed(config.seed)
@@ -165,6 +211,7 @@ def train_local_adapter(
         for name, param in model.named_parameters()
         if param.requires_grad
     }
+    global_trainable = extract_trainable_state(model)
 
     print(f"[client] stage=tokenization start rows={len(df)}", flush=True)
     texts = [build_prompt(str(q)) for q in df[config.text_col]]
@@ -188,6 +235,18 @@ def train_local_adapter(
     prox_mu = float(config.prox_mu) if config.algorithm == "fedprox" else 0.0
     if prox_mu > 0:
         print(f"[client] FedProx mu={prox_mu}")
+
+    use_scaffold = config.algorithm == "scaffold"
+    c_global = None
+    c_local = None
+    if use_scaffold:
+        c_global = load_control_state(scaffold_c_global_path, reference=global_named)
+        c_local = load_control_state(scaffold_c_local_path, reference=global_named)
+        print(
+            f"[client] SCAFFOLD controls loaded "
+            f"(c_global_keys={len(c_global)}, c_local_keys={len(c_local)})",
+            flush=True,
+        )
 
     cache_dir = ROOT / "artifacts" / "federated" / "_client_cache"
     _, use_fp16, use_bf16 = _resolve_training_precision()
@@ -220,7 +279,7 @@ def train_local_adapter(
         seed=config.seed,
     )
 
-    trainer = _WeightedTrainer(
+    trainer_kwargs = dict(
         model=model,
         args=args,
         train_dataset=ds,
@@ -230,10 +289,18 @@ def train_local_adapter(
         prox_mu=prox_mu,
         global_params=global_named if prox_mu > 0 else None,
     )
+    if use_scaffold:
+        trainer = _ScaffoldTrainer(
+            c_global=c_global,
+            c_local=c_local,
+            **trainer_kwargs,
+        )
+    else:
+        trainer = _WeightedTrainer(**trainer_kwargs)
     print(
         f"[client] stage=trainer_train start rows={len(ds)} "
         f"epochs={config.local_epochs} batch_size={config.batch_size} "
-        f"grad_accum={config.grad_accum} prox_mu={prox_mu}",
+        f"grad_accum={config.grad_accum} prox_mu={prox_mu} algorithm={config.algorithm}",
         flush=True,
     )
     trainer.train()
@@ -241,6 +308,11 @@ def train_local_adapter(
     exec_stats = read_trainer_execution_stats(trainer)
 
     local_state = extract_trainable_state(model)
+    local_named = {
+        name: param.detach().cpu().clone()
+        for name, param in model.named_parameters()
+        if param.requires_grad
+    }
     param_breakdown = trainable_param_breakdown(local_state)
     stats = {
         "trainable_parameters": trainable_param_count(local_state),
@@ -249,6 +321,33 @@ def train_local_adapter(
         "algorithm": config.algorithm,
         **exec_stats,
     }
+
+    if use_scaffold:
+        steps = int(exec_stats.get("optimizer_steps_completed") or total_optimizer_steps or 1)
+        delta_c = scaffold_delta_c(
+            global_state=global_named,
+            local_state=local_named,
+            c_global=c_global or zeros_like_state(global_named),
+            c_local=c_local or zeros_like_state(global_named),
+            local_steps=steps,
+            learning_rate=lr,
+        )
+        # Option II local control: c_i <- c_i + delta_c
+        new_c_local = {
+            k: (c_local or zeros_like_state(global_named)).get(k, torch.zeros_like(v)) + v
+            for k, v in delta_c.items()
+        }
+        if scaffold_c_out_path is not None:
+            save_control_state(scaffold_c_out_path, new_c_local)
+        stats["scaffold"] = {
+            "local_steps": steps,
+            "learning_rate": lr,
+            "delta_c": pack_control_payload(delta_c),
+            "c_local_out": str(scaffold_c_out_path) if scaffold_c_out_path else None,
+        }
+        # Keep unused reference to avoid linting if extract drifts.
+        _ = global_trainable
+
     return local_state, len(df), stats
 
 
@@ -283,10 +382,13 @@ def main() -> int:
     parser.add_argument("--local-epochs", type=float, default=None)
     parser.add_argument("--max-samples", type=int, default=0)
     parser.add_argument("--base-model", default=None)
-    parser.add_argument("--algorithm", choices=("fedavg", "fedprox"), default="fedavg")
+    parser.add_argument("--algorithm", choices=SUPPORTED_ALGORITHMS, default="fedavg")
     parser.add_argument("--prox-mu", type=float, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--config-json", default=None)
+    parser.add_argument("--scaffold-c-global", default=None, help="Path to global SCAFFOLD control .pt")
+    parser.add_argument("--scaffold-c-local", default=None, help="Path to this client's SCAFFOLD control .pt")
+    parser.add_argument("--scaffold-c-out", default=None, help="Where to write updated local control .pt")
     parser.add_argument("--enable-dp", action="store_true")
     parser.add_argument("--dp-scope", default="auto")
     parser.add_argument("--dp-noise-multiplier", type=float, default=1.0)
@@ -310,6 +412,8 @@ def main() -> int:
         cfg.prox_mu = args.prox_mu
     cfg.prox_mu = effective_prox_mu(cfg.algorithm, cfg.prox_mu)
 
+    import pandas as pd  # CLI-only; packaged live cycle passes records without pandas.
+
     print(f"[client] stage=read_csv path={args.csv}", flush=True)
     df = pd.read_csv(args.csv).dropna()
     if df.empty:
@@ -320,6 +424,8 @@ def main() -> int:
 
     global_dir = Path(args.global_adapter) if args.global_adapter else None
     if args.enable_dp:
+        if cfg.algorithm == "scaffold":
+            raise SystemExit("SCAFFOLD + client DP-SGD is not supported in this revision")
         lock_path = resolve_dp_lock_path(args.dp_scope)
         lock = load_dp_lock(args.dp_scope)
         dp_cfg = dp_config_from_lock(
@@ -332,7 +438,14 @@ def main() -> int:
             df, cfg, global_dir, dp_cfg, build_prompt=build_prompt
         )
     else:
-        local_state, n, stats = train_local_adapter(df, cfg, global_dir)
+        local_state, n, stats = train_local_adapter(
+            df,
+            cfg,
+            global_dir,
+            scaffold_c_global_path=Path(args.scaffold_c_global) if args.scaffold_c_global else None,
+            scaffold_c_local_path=Path(args.scaffold_c_local) if args.scaffold_c_local else None,
+            scaffold_c_out_path=Path(args.scaffold_c_out) if args.scaffold_c_out else None,
+        )
 
     print("[client] stage=bundle_pack start", flush=True)
     bundle = pack_update(
@@ -345,6 +458,8 @@ def main() -> int:
     bundle = attach_client_communication_metadata(bundle, local_state)
     bundle["prox_mu"] = stats["prox_mu"]
     bundle["algorithm"] = stats["algorithm"]
+    if stats.get("scaffold"):
+        bundle["scaffold"] = stats["scaffold"]
     bundle["execution"] = {
         "optimizer_steps_completed": stats.get("optimizer_steps_completed"),
         "epochs_completed": stats.get("epochs_completed"),

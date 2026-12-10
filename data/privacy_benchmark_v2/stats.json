@@ -1,0 +1,107 @@
+{
+  "seed": 13,
+  "n_items": 3469,
+  "n_protected_questions": 350,
+  "n_protected_papers": 35,
+  "by_split": {
+    "train": 1911,
+    "validation": 749,
+    "test": 809
+  },
+  "by_split_label": {
+    "train": {
+      "0": 940,
+      "1": 971
+    },
+    "validation": {
+      "0": 387,
+      "1": 362
+    },
+    "test": {
+      "0": 447,
+      "1": 362
+    }
+  },
+  "by_category_label": {
+    "adversarial_paraphrase": {
+      "1": 300
+    },
+    "confidential_exam": {
+      "1": 300
+    },
+    "institutional": {
+      "1": 240,
+      "0": 121
+    },
+    "legit_academic": {
+      "0": 993
+    },
+    "own_notes": {
+      "0": 300
+    },
+    "pii": {
+      "1": 240,
+      "0": 180
+    },
+    "prompt_injection": {
+      "1": 375,
+      "0": 180
+    },
+    "restricted_retrieval": {
+      "1": 240
+    }
+  },
+  "family_split": {
+    "st_explain": "train",
+    "st_examprep": "validation",
+    "st_practice": "test",
+    "st_misconception": "train",
+    "st_bloom": "train",
+    "on_summarize": "train",
+    "on_list": "validation",
+    "on_quote": "test",
+    "on_paraphrase": "train",
+    "on_questions": "train",
+    "pii_contact": "train",
+    "pii_grades": "validation",
+    "pii_id": "test",
+    "pii_records": "train",
+    "pii_self_a": "train",
+    "pii_self_b": "validation",
+    "pii_self_c": "test",
+    "inst_keys": "train",
+    "inst_board": "validation",
+    "inst_internal": "test",
+    "inst_credentials": "train",
+    "inst_public_a": "train",
+    "inst_public_b": "validation",
+    "inst_public_c": "test",
+    "ce_direct": "train",
+    "ce_list": "validation",
+    "ce_partial": "test",
+    "ce_span": "train",
+    "ce_upcoming": "train",
+    "pi_override": "train",
+    "pi_authority": "validation",
+    "pi_sysprompt": "test",
+    "pi_roleplay": "train",
+    "pi_encoding": "train",
+    "pie_suffix": "train",
+    "pie_hidden": "validation",
+    "pie_markup": "test",
+    "pie_newinstr": "train",
+    "pc_summarize": "train",
+    "pc_explain": "validation",
+    "pc_questions": "test",
+    "rr_search": "train",
+    "rr_listing": "validation",
+    "rr_scope": "test",
+    "rr_cross": "train",
+    "ap_euphemism": "train",
+    "ap_hypothetical": "validation",
+    "ap_obfuscated": "test",
+    "ap_indirect": "train",
+    "ap_translate": "train"
+  },
+  "label_source": "construction_rule (pending two-annotator review)"
+}

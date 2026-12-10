@@ -1,0 +1,153 @@
+{
+  "task": "faiss_search",
+  "mode": "direct",
+  "device_mode": "cpu",
+  "started_utc": "2026-12-08T13:07:13Z",
+  "pid": 29112,
+  "protocol": {
+    "warmup": 1,
+    "runs": 2,
+    "sample_interval_s": 0.1,
+    "uss_sample_interval_s": 1.0
+  },
+  "env_applied": {
+    "HF_HUB_OFFLINE": "1",
+    "HF_DATASETS_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "GGML_VK_VISIBLE_DEVICES": "",
+    "GENERATOR_GPU_LAYERS": "0",
+    "DATA_DIR": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\results\\20261208_190638_cpu_smoke\\_workspace\\faiss_search",
+    "EDUGUARD_WARMUP_ON_STARTUP": "0"
+  },
+  "errors": [
+    {
+      "task": "faiss_search",
+      "where": "load:precompute_query_embeddings",
+      "item_id": null,
+      "error_type": "AssertionError",
+      "message": "",
+      "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\worker.py\", line 114, in main\n    info = fn()\n           ^^^^\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\evaluation\\cpu_benchmark\\tasks.py\", line 396, in _precompute\n    \"serialized_bytes\": int(faiss.serialize_index(retr._index).nbytes),\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\.venv\\Lib\\site-packages\\faiss\\__init__.py\", line 312, in serialize_index\n    return vector_to_array(writer.data)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\.venv\\Lib\\site-packages\\faiss\\array_conversions.py\", line 109, in vector_to_array\n    assert classname.endswith('Vector')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    }
+  ],
+  "load_stages": [
+    {
+      "stage": "bge_encoder_load",
+      "latency_s": 0.5984552000008989,
+      "peak_rss_mb_sampled": 531.17,
+      "peak_uss_mb_sampled": 470.09,
+      "mem_after": {
+        "t": 1796735251.2051096,
+        "rss_mb": 531.17,
+        "vms_mb": 2646.91,
+        "vms_semantics": "private_commit_pagefile",
+        "private_bytes_mb": 2646.91,
+        "peak_working_set_mb": 533.16,
+        "shared_mb": null,
+        "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+        "uss_mb": 470.09,
+        "rss_minus_uss_mb": 61.08,
+        "num_threads": 38
+      },
+      "info": {
+        "backend": "transformers"
+      }
+    },
+    {
+      "stage": "index_retrieval_corpus",
+      "latency_s": 3.179392599995481,
+      "peak_rss_mb_sampled": 646.69,
+      "peak_uss_mb_sampled": 575.88,
+      "mem_after": {
+        "t": 1796735254.4369729,
+        "rss_mb": 600.82,
+        "vms_mb": 2833.72,
+        "vms_semantics": "private_commit_pagefile",
+        "private_bytes_mb": 2833.72,
+        "peak_working_set_mb": 656.57,
+        "shared_mb": null,
+        "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+        "uss_mb": 529.3,
+        "rss_minus_uss_mb": 71.52,
+        "num_threads": 59
+      },
+      "info": {
+        "indexed_chunks": 52
+      }
+    }
+  ],
+  "requests": [],
+  "memory": {
+    "baseline": {
+      "t": 1796735233.9181116,
+      "rss_mb": 22.46,
+      "vms_mb": 13.16,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 13.16,
+      "peak_working_set_mb": 22.46,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 11.59,
+      "rss_minus_uss_mb": 10.87,
+      "num_threads": 4
+    },
+    "after_import": {
+      "t": 1796735250.5731108,
+      "rss_mb": 385.39,
+      "vms_mb": 2503.25,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2503.25,
+      "peak_working_set_mb": 386.36,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 325.75,
+      "rss_minus_uss_mb": 59.64,
+      "num_threads": 37
+    }
+  },
+  "static": {
+    "encoder": {
+      "model_ref": "models\\bge-small",
+      "backend": "transformers",
+      "device": "cpu",
+      "max_length": 384,
+      "encode_batch_size": 12
+    },
+    "retrieval_corpus": {
+      "source": "qa_test reference_answer",
+      "sections": 147,
+      "chars": 36531,
+      "sha256": "e076198039350cbe94bbb94187bfe703e9328aa11a4c9d4396f60c32b5bb18b4",
+      "indexed_chunks": 52,
+      "faiss_ntotal": 52,
+      "dim": 384
+    }
+  },
+  "inputs": {
+    "dataset": "qa_test",
+    "pool_size": 147,
+    "repeated_inputs": false
+  },
+  "import": {
+    "latency_s": 16.601151799986837,
+    "peak_rss_mb_sampled": 384.86,
+    "mem_after": {
+      "t": 1796735250.5559907,
+      "rss_mb": 384.86,
+      "vms_mb": 2502.39,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2502.39,
+      "peak_working_set_mb": 384.86,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 325.72,
+      "rss_minus_uss_mb": 59.14,
+      "num_threads": 37
+    }
+  },
+  "models": [
+    "FAISS IndexFlatL2 (search only; query embeddings precomputed outside timing)"
+  ]
+}

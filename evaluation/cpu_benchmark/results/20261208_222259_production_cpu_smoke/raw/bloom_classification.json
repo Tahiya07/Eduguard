@@ -1,0 +1,493 @@
+{
+  "task": "bloom_classification",
+  "mode": "direct",
+  "device_mode": "cpu",
+  "started_utc": "2026-12-08T16:27:11Z",
+  "pid": 17532,
+  "protocol": {
+    "warmup": 1,
+    "runs": 2,
+    "sample_interval_s": 0.1,
+    "uss_sample_interval_s": 1.0,
+    "sampling": "RSS, USS and system CPU sampled by a separate monitor process (pid 22048); request-boundary snapshots taken outside timed regions"
+  },
+  "env_applied": {
+    "HF_HUB_OFFLINE": "1",
+    "HF_DATASETS_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "OFFLINE_MODE": "true",
+    "BLOOM_MODEL_SIZE": "0.5b",
+    "BLOOM_USE_QUANTIZED": "false",
+    "GENERATOR_REWRITE_LORA_SCALE": "0",
+    "RETRIEVAL_ENCODER": "bge-small",
+    "GENERATOR_THREADS": "8",
+    "GENERATOR_CONTEXT_TOKENS": "4096",
+    "GENERATOR_ANSWER_TOKENS": "160",
+    "GENERATOR_SUMMARY_TOKENS": "384",
+    "GENERATOR_MODERATION_TOKENS": "96",
+    "GENERATOR_REWRITE_TOKENS": "96",
+    "GENERATOR_MODEL_PATH": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\gguf\\qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+    "BLOOM_MODEL_DIR": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+    "HF_HOME": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\evaluation\\cpu_benchmark\\results\\20261208_222259_production_cpu_smoke\\_workspace\\_no_hf_cache",
+    "HF_HUB_CACHE": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\evaluation\\cpu_benchmark\\results\\20261208_222259_production_cpu_smoke\\_workspace\\_no_hf_cache\\hub",
+    "CUDA_VISIBLE_DEVICES": "",
+    "HIP_VISIBLE_DEVICES": "",
+    "GGML_VK_VISIBLE_DEVICES": "",
+    "GENERATOR_GPU_LAYERS": "0",
+    "DATA_DIR": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\evaluation\\cpu_benchmark\\results\\20261208_222259_production_cpu_smoke\\_workspace\\bloom_classification",
+    "EDUGUARD_WARMUP_ON_STARTUP": "0"
+  },
+  "errors": [],
+  "load_stages": [
+    {
+      "stage": "bloom_classifier_load",
+      "latency_s": 10.619295099982992,
+      "peak_rss_mb_sampled": 2155.18,
+      "peak_uss_mb_sampled": 1460.62,
+      "mem_after": {
+        "t": 1796747293.9191742,
+        "rss_mb": 552.78,
+        "vms_mb": 5750.27,
+        "vms_semantics": "private_commit_pagefile",
+        "private_bytes_mb": 5750.27,
+        "peak_working_set_mb": 2162.25,
+        "shared_mb": null,
+        "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+        "uss_mb": 547.49,
+        "rss_minus_uss_mb": 5.29,
+        "num_threads": 77
+      },
+      "info": {
+        "loaded": true,
+        "teacher_only": true,
+        "checkpoint": "qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged"
+      }
+    }
+  ],
+  "requests": [
+    {
+      "phase": "warmup",
+      "index": 0,
+      "item_id": "figshare_test_row_0000",
+      "status": "ok",
+      "latency_s": 6.767070600006264,
+      "peak_rss_mb_sampled": 1172.71,
+      "peak_uss_mb_sampled": 1171.84,
+      "rss_before_mb": 578.51,
+      "rss_after_mb": 1172.71,
+      "uss_after_mb": 1171.84,
+      "process_cpu_time_s": 21.7188,
+      "process_cpu_util_pct": 320.9,
+      "process_cpu_util_pct_of_machine": 26.7,
+      "system_cpu_util_pct_mean": 99.9,
+      "rss_samples": 49,
+      "uss_samples": 6,
+      "uss_read_s_mean": 0.0745,
+      "page_faults": 432516,
+      "system_available_mb_min_edge": 261.3,
+      "predicted_level": "Understand",
+      "accepted": true,
+      "confidence": 0.9662,
+      "input_tokens": 165,
+      "matches_dataset_label": true
+    },
+    {
+      "phase": "measured",
+      "index": 0,
+      "item_id": "figshare_test_row_0001",
+      "status": "ok",
+      "latency_s": 3.606640999991214,
+      "peak_rss_mb_sampled": 1412.0,
+      "peak_uss_mb_sampled": 1402.0,
+      "rss_before_mb": 1179.65,
+      "rss_after_mb": 1405.29,
+      "uss_after_mb": 1402.0,
+      "process_cpu_time_s": 13.3281,
+      "process_cpu_util_pct": 369.5,
+      "process_cpu_util_pct_of_machine": 30.8,
+      "system_cpu_util_pct_mean": 100.0,
+      "rss_samples": 27,
+      "uss_samples": 3,
+      "uss_read_s_mean": 0.0722,
+      "page_faults": 127653,
+      "system_available_mb_min_edge": 388.3,
+      "predicted_level": "Analyze",
+      "accepted": true,
+      "confidence": 0.9106,
+      "input_tokens": 161,
+      "matches_dataset_label": true
+    },
+    {
+      "phase": "measured",
+      "index": 1,
+      "item_id": "figshare_test_row_0002",
+      "status": "ok",
+      "latency_s": 2.6892385999963153,
+      "peak_rss_mb_sampled": 1418.09,
+      "peak_uss_mb_sampled": 1414.73,
+      "rss_before_mb": 1405.34,
+      "rss_after_mb": 1418.03,
+      "uss_after_mb": 1414.73,
+      "process_cpu_time_s": 10.6406,
+      "process_cpu_util_pct": 395.7,
+      "process_cpu_util_pct_of_machine": 33.0,
+      "system_cpu_util_pct_mean": 100.0,
+      "rss_samples": 19,
+      "uss_samples": 3,
+      "uss_read_s_mean": 0.0697,
+      "page_faults": 71569,
+      "system_available_mb_min_edge": 342.9,
+      "predicted_level": "Understand",
+      "accepted": true,
+      "confidence": 0.9502,
+      "input_tokens": 170,
+      "matches_dataset_label": true
+    }
+  ],
+  "memory": {
+    "baseline": {
+      "t": 1796747231.4200299,
+      "rss_mb": 19.46,
+      "vms_mb": 10.66,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 10.66,
+      "peak_working_set_mb": 19.46,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 9.59,
+      "rss_minus_uss_mb": 9.87,
+      "num_threads": 4
+    },
+    "after_import": {
+      "t": 1796747283.1506178,
+      "rss_mb": 389.89,
+      "vms_mb": 2502.04,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2502.04,
+      "peak_working_set_mb": 390.89,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 323.94,
+      "rss_minus_uss_mb": 65.95,
+      "num_threads": 40
+    },
+    "after_load": {
+      "t": 1796747294.1640954,
+      "rss_mb": 555.45,
+      "vms_mb": 5750.27,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 5750.27,
+      "peak_working_set_mb": 2162.25,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 549.56,
+      "rss_minus_uss_mb": 5.89,
+      "num_threads": 77
+    },
+    "end": {
+      "t": 1796747309.1615963,
+      "rss_mb": 1418.09,
+      "vms_mb": 5886.14,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 5886.14,
+      "peak_working_set_mb": 2162.25,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 1414.79,
+      "rss_minus_uss_mb": 3.3,
+      "num_threads": 98
+    },
+    "lifetime_peak_rss_mb": 2162.25,
+    "lifetime_peak_rss_method": "Windows peak working set (PROCESS_MEMORY_COUNTERS.PeakWorkingSetSize)"
+  },
+  "static": {
+    "bloom_classifier": {
+      "checkpoint": "qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "model_dir": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "quantized": false,
+      "runtime_dtypes": [
+        "float32"
+      ],
+      "tokenizer_source": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged"
+    }
+  },
+  "profile": "production",
+  "artifact_checks": [
+    {
+      "check": "bloom_classifier_loaded_from_pinned_path",
+      "value": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "expected": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "passed": true
+    },
+    {
+      "check": "bloom_classifier_tokenizer_from_pinned_path",
+      "value": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "expected": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "passed": true
+    },
+    {
+      "check": "bloom_classifier_runtime_dtype",
+      "value": [
+        "float32"
+      ],
+      "expected": [
+        "float32"
+      ],
+      "passed": true
+    }
+  ],
+  "inputs": {
+    "dataset": "figshare_test",
+    "pool_size": 350,
+    "repeated_inputs": false
+  },
+  "import": {
+    "latency_s": 51.35567799999262,
+    "peak_rss_mb_sampled": 389.39,
+    "mem_after": {
+      "t": 1796747283.0666742,
+      "rss_mb": 389.39,
+      "vms_mb": 2501.29,
+      "vms_semantics": "private_commit_pagefile",
+      "private_bytes_mb": 2501.29,
+      "peak_working_set_mb": 389.39,
+      "shared_mb": null,
+      "shared_na_reason": "psutil does not expose shared working-set size on Windows",
+      "uss_mb": 323.94,
+      "rss_minus_uss_mb": 65.45,
+      "num_threads": 40
+    }
+  },
+  "configuration_checks": [
+    {
+      "check": "setting_bloom_model_size",
+      "value": "0.5b",
+      "expected": "0.5b",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_bloom_use_quantized",
+      "value": false,
+      "expected": "false",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_rewrite_lora_scale",
+      "value": 0.0,
+      "expected": "0",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_retrieval_encoder",
+      "value": "bge-small",
+      "expected": "bge-small",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_threads",
+      "value": 8,
+      "expected": "8",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_context_tokens",
+      "value": 4096,
+      "expected": "4096",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_answer_tokens",
+      "value": 160,
+      "expected": "160",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_summary_tokens",
+      "value": 384,
+      "expected": "384",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_moderation_tokens",
+      "value": 96,
+      "expected": "96",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    },
+    {
+      "check": "setting_generator_rewrite_tokens",
+      "value": 96,
+      "expected": "96",
+      "passed": true,
+      "required": true,
+      "note": "profile production"
+    }
+  ],
+  "models": [
+    "Qwen2.5-0.5B Bloom classifier (transformers)"
+  ],
+  "cpu_verification": {
+    "status": "verified_cpu",
+    "failed_checks": [],
+    "checks": [
+      {
+        "check": "torch_version",
+        "value": "2.13.0+cpu",
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "torch_build_cuda",
+        "value": null,
+        "passed": null,
+        "required": false,
+        "note": "CUDA toolkit version the wheel was built with (None = CPU-only wheel)"
+      },
+      {
+        "check": "torch_cuda_available_in_process",
+        "value": false,
+        "passed": true,
+        "required": true,
+        "note": "must be False in CPU mode"
+      },
+      {
+        "check": "torch_cuda_initialized",
+        "value": false,
+        "passed": true,
+        "required": true,
+        "note": "CUDA context never created"
+      },
+      {
+        "check": "torch_num_threads",
+        "value": 10,
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "bloom_classifier_parameter_devices",
+        "value": [
+          "cpu"
+        ],
+        "passed": true,
+        "required": true,
+        "note": "all parameters on cpu"
+      },
+      {
+        "check": "bloom_classifier_parameter_dtypes",
+        "value": [
+          "float32"
+        ],
+        "passed": null,
+        "required": false,
+        "note": ""
+      },
+      {
+        "check": "gpu_runtime_libraries_loaded",
+        "value": [],
+        "passed": true,
+        "required": true,
+        "note": "CUDA/ROCm/Vulkan/Metal runtime DLLs mapped into the process"
+      }
+    ]
+  },
+  "runtime_environment": {
+    "packages": {
+      "torch": "2.13.0+cpu",
+      "transformers": "5.16.1",
+      "peft": "0.20.0",
+      "llama_cpp": "0.3.35",
+      "faiss": "1.15.0",
+      "numpy": "2.2.6",
+      "psutil": "7.2.2",
+      "fastapi": "0.115.6",
+      "uvicorn": "0.34.0",
+      "pydantic": "2.13.5",
+      "pydantic_settings": "2.15.0",
+      "httpx": "0.29.0",
+      "tokenizers": "0.23.2",
+      "safetensors": "0.8.0"
+    },
+    "env": {
+      "CUDA_VISIBLE_DEVICES": "",
+      "HIP_VISIBLE_DEVICES": "",
+      "GGML_VK_VISIBLE_DEVICES": "",
+      "GENERATOR_GPU_LAYERS": "0",
+      "GENERATOR_MODEL_PATH": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\gguf\\qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+      "BLOOM_MODEL_DIR": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "OFFLINE_MODE": "true",
+      "BLOOM_MODEL_SIZE": "0.5b",
+      "BLOOM_USE_QUANTIZED": "false",
+      "GENERATOR_REWRITE_LORA_SCALE": "0",
+      "RETRIEVAL_ENCODER": "bge-small",
+      "GENERATOR_THREADS": "8",
+      "GENERATOR_CONTEXT_TOKENS": "4096",
+      "GENERATOR_ANSWER_TOKENS": "160",
+      "GENERATOR_SUMMARY_TOKENS": "384",
+      "GENERATOR_MODERATION_TOKENS": "96",
+      "GENERATOR_REWRITE_TOKENS": "96",
+      "HF_HOME": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\evaluation\\cpu_benchmark\\results\\20261208_222259_production_cpu_smoke\\_workspace\\_no_hf_cache",
+      "HF_HUB_CACHE": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\evaluation\\cpu_benchmark\\results\\20261208_222259_production_cpu_smoke\\_workspace\\_no_hf_cache\\hub",
+      "HF_HUB_OFFLINE": "1",
+      "TRANSFORMERS_OFFLINE": "1",
+      "HF_DATASETS_OFFLINE": "1",
+      "OMP_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null
+    },
+    "settings": {
+      "generator_model_path": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\gguf\\qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+      "generator_gpu_layers": 0,
+      "generator_threads": 8,
+      "generator_batch_threads": 10,
+      "generator_context_tokens": 4096,
+      "generator_prompt_cache_mb": 768,
+      "generator_answer_tokens": 160,
+      "generator_summary_tokens": 384,
+      "generator_rewrite_tokens": 96,
+      "generator_section_summary_tokens": 224,
+      "generator_summary_repeat_penalty": 1.1,
+      "generator_summary_sectioned_min_chars": 3500,
+      "generator_rewrite_lora_scale": 0.0,
+      "bloom_model_size": "0.5b",
+      "bloom_use_quantized": false,
+      "bloom_model_dir": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "retrieval_encoder": "bge-small",
+      "offline_mode": true,
+      "bloom_gate_threshold": 0.4,
+      "notes_min_relevance": 0.58,
+      "app_root": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test",
+      "data_dir": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\evaluation\\cpu_benchmark\\results\\20261208_222259_production_cpu_smoke\\_workspace\\bloom_classification"
+    }
+  },
+  "blocked_network_connections": [],
+  "latency_measured_ok": {
+    "n": 2,
+    "mean": 3.1479397999937646,
+    "median": 3.1479397999937646,
+    "min": 2.6892385999963153,
+    "max": 3.606640999991214,
+    "std": 0.6487014581132063,
+    "p95": 3.560770879991469,
+    "p95_note": "p95 from n=2 requests is interpolated near the maximum; treat as indicative"
+  },
+  "finished_utc": "2026-12-08T16:28:29Z"
+}

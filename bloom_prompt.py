@@ -8,11 +8,18 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+
+from operation_control import (
+    OperationCancelled,
+    check_cancelled,
+    llama_stopping_criteria,
+)
 
 from multi_slm import resolve_slm_model_path
 from predict_bloom import BLOOM_LABELS, build_prompt as build_classifier_prompt
@@ -244,15 +251,27 @@ def build_rewrite_prompt(
     guide = _LEVEL_GUIDANCE.get(level, _LEVEL_GUIDANCE["Understand"])
     classifier_block = build_classifier_prompt(question)
     return f"""{IM_START}system
-You are an expert exam-question editor using Bloom's Taxonomy.
-TASK LOCK: perform exactly one task—rewrite the supplied exam question for the specified target Bloom level.
-The source Bloom level is already decided by a trained classifier: {level}. Do NOT re-classify it.
-Do NOT answer the question, summarize its topic, generate a different question, provide a solution,
-or perform QA. Preserve the original subject, core meaning, entities, and relevant context.
+You are an expert academic assessment designer using Revised Bloom's Taxonomy.
+TASK LOCK: rewrite exactly one supplied exam question for the fixed target level.
+The source label has already been selected by the application; do not classify the source or change the target.
+Do not answer the question, summarize the topic, invent a different task, or provide a solution.
+Preserve the original subject, entities, intended purpose, scope, and any stated context or constraints.
 
-Rewrite the question so it requires **{target_level}**-level thinking
+Rewrite the question so it genuinely requires **{target_level}**-level thinking
 (one stage higher than {level}). {guide['rewrite']}
-Change the cognitive work meaningfully, not merely the verb (for example, do not only change "define" to "explain").
+Change the student's cognitive operation, not merely the opening verb or sentence structure.
+Use a natural action verb, but remember that a verb alone does not establish Bloom alignment.
+Make the question specific and answerable: state the relationship to examine, purpose or outcome to judge,
+method to apply, or artifact to produce, as appropriate to the target level.
+For Evaluate, require a defensible judgment and name a relevant topic-specific purpose, outcome, or criterion
+when safely inferable. Avoid generic filler such as "using relevant criteria and evidence" when the question
+can state what is actually being judged.
+For Analyze, specify a source-grounded relationship, structure, difference, or cause; do not invent parts or factors.
+For Apply, require use of a method or concept to reach a result. For Create, specify a meaningful deliverable.
+Add only minimal clarification grounded in the source topic or ordinary domain knowledge.
+Do not invent a scenario, supplied data, measurements, constraints, entities, or facts; do not combine unrelated tasks.
+Before output, silently check topic preservation, target-level cognition, answerability, natural wording, and absence
+of invented context. Revise the question if any check fails.
 The target level is fixed by the caller; do not substitute another level.
 
 Output ONLY one rewritten exam question as a single sentence or short paragraph.
@@ -383,15 +402,28 @@ def _get_llm():
         model_path = resolve_slm_model_path("bloom_moderation")
         threads = max(1, int(os.environ.get("GENERATOR_THREADS", "8")))
         n_ctx = max(512, int(os.environ.get("GENERATOR_CONTEXT_TOKENS", "512")))
-        _LLM = Llama(
-            model_path=str(model_path),
-            n_ctx=n_ctx,
-            n_threads=threads,
-            n_gpu_layers=0,
-            use_mmap=True,
-            use_mlock=False,
-            verbose=False,
-        )
+        n_gpu_layers = int(os.environ.get("GENERATOR_GPU_LAYERS", "-1"))
+        load_options = {
+            "model_path": str(model_path),
+            "n_ctx": n_ctx,
+            "n_threads": threads,
+            "n_threads_batch": max(threads, int(os.environ.get("GENERATOR_BATCH_THREADS", str(threads)))),
+            "n_gpu_layers": n_gpu_layers,
+            "use_mmap": True,
+            "use_mlock": False,
+            "verbose": False,
+        }
+        try:
+            _LLM = Llama(**load_options)
+        except Exception as exc:
+            if n_gpu_layers == 0:
+                raise
+            logging.getLogger(__name__).warning(
+                "Could not load Bloom rewrite model with GPU offload; falling back to CPU: %s",
+                exc,
+            )
+            load_options["n_gpu_layers"] = 0
+            _LLM = Llama(**load_options)
     return _LLM
 
 
@@ -401,15 +433,12 @@ def _generate_rewrite(prompt: str, *, llm=None, max_tokens: int | None = None) -
 
     limit = int(max_tokens or os.environ.get("GENERATOR_MODERATION_TOKENS", "64"))
     model = llm if llm is not None else _get_llm()
-    reset = getattr(model, "reset", None)
-    if callable(reset):
-        try:
-            reset()
-        except Exception:
-            pass
+    # No reset(): llama-cpp reuses the shared prompt prefix already in the KV cache.
     t0 = _time.perf_counter()
+    check_cancelled()
     output = model(
         prompt,
+        stopping_criteria=llama_stopping_criteria(),
         max_tokens=limit,
         temperature=0.0,
         top_p=1.0,
@@ -510,8 +539,8 @@ Improve the linguistic quality of this exam question (do not change its cognitiv
 """.strip()
 
 # Locked v3 GGUF contract: question + target level, greedy decoding.
-# Interactive default is 64 new tokens (one exam question). Paper eval used 128.
-V3_REWRITE_MAX_TOKENS = int(os.environ.get("GENERATOR_REWRITE_TOKENS", "64"))
+# Interactive default is 48 new tokens (one exam question). Paper eval used 128.
+V3_REWRITE_MAX_TOKENS = int(os.environ.get("GENERATOR_REWRITE_TOKENS", "48"))
 V3_CLASSIFIER_CONFIDENCE_MIN = 0.5
 _V3_PROMPTS = None
 
@@ -531,15 +560,23 @@ def _load_v3_prompts():
     return _V3_PROMPTS
 
 
-def build_v3_target_rewrite_prompt(question: str, target_level: str) -> str:
-    """ChatML prompt the finalized v3 multitask model was trained to continue."""
+def build_v3_target_rewrite_prompt(
+    question: str,
+    target_level: str,
+    *,
+    selected_action_verb: str | None = None,
+) -> str:
+    """Build the trained v3 prompt with an inference-time controlled action verb."""
     target_level = _canonical_bloom_label(target_level)
     prompts = _load_v3_prompts()
+    if selected_action_verb is None:
+        selected_action_verb = prompts.select_action_verbs(question, target_level)[0]
     prompt = prompts.build_generation_prompt(
         "bloom_rewrite",
         {
             "source_question": question.strip(),
             "target_bloom_level": target_level,
+            "selected_action_verb": selected_action_verb,
         },
     )
     prompts.assert_no_source_level_in_prompt(prompt)
@@ -558,26 +595,49 @@ def clean_v3_generation(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned.strip().strip('"').strip("'"))
 
 
-def generate_v3_rewrite(llm, prompt: str, *, max_tokens: int | None = None) -> str:
-    """Greedy continuation matching evaluate_gguf.py; token cap may be lower for UI latency."""
+def generate_v3_rewrite(
+    llm,
+    prompt: str,
+    *,
+    max_tokens: int | None = None,
+    repeat_penalty: float = 1.0,
+) -> str:
+    """Greedy continuation; interactive rewrites can use a mild repetition penalty."""
+    import logging
+    import time
+
+    logger = logging.getLogger(__name__)
     limit = int(max_tokens if max_tokens is not None else V3_REWRITE_MAX_TOKENS)
-    reset = getattr(llm, "reset", None)
-    if callable(reset):
-        try:
-            reset()
-        except Exception:
-            pass
+    # No reset(): llama-cpp reuses the shared prompt prefix already in the KV cache.
+    check_cancelled()
+    started = time.perf_counter()
     output = llm(
         prompt,
+        stopping_criteria=llama_stopping_criteria(),
         max_tokens=limit,
         temperature=0.0,
         top_p=1.0,
         top_k=0,
-        repeat_penalty=1.0,
+        repeat_penalty=float(repeat_penalty),
         stop=[IM_END, IM_START],
         echo=False,
     )
+    elapsed = time.perf_counter() - started
+    check_cancelled()
     raw = str(output["choices"][0]["text"] or "")
+    usage = output.get("usage") or {}
+    timings = output.get("timings") or {}
+    logger.info(
+        "Target rewrite inference: elapsed=%.2fs prompt_tokens=%s completion_tokens=%s "
+        "prompt_eval_ms=%s generation_ms=%s generation_tokens_per_second=%s repeat_penalty=%.2f",
+        elapsed,
+        usage.get("prompt_tokens", timings.get("prompt_n", "n/a")),
+        usage.get("completion_tokens", timings.get("predicted_n", "n/a")),
+        timings.get("prompt_ms", "n/a"),
+        timings.get("predicted_ms", "n/a"),
+        timings.get("predicted_per_second", "n/a"),
+        float(repeat_penalty),
+    )
     return clean_v3_generation(raw)
 
 
@@ -633,7 +693,22 @@ def _validate_output_format(question: str) -> tuple[bool, str]:
     # Imperative exam prompts are valid questions even without a question mark.
     # This checks only grammatical prompt form, never Bloom classification.
     question_words = {"what", "how", "why", "which", "who", "when", "where", "given", "determine", "calculate", "show", "predict", "outline", "distinguish", "recommend", "propose"}
-    imperative_starters = {"define", "identify", "list", "name", "state", "explain", "describe", "summarize", "interpret", "classify", "use", "solve", "demonstrate", "analyze", "compare", "examine", "evaluate", "assess", "justify", "critique", "design", "develop", "construct", "create", "formulate"}
+    imperative_starters = {
+        "define", "identify", "list", "name", "state", "recall", "recognize", "specify",
+        "explain", "describe", "summarize", "interpret", "classify", "illustrate", "clarify", "paraphrase",
+        "use", "apply", "calculate", "solve", "demonstrate", "implement", "determine", "compute",
+        "predict", "execute", "estimate", "test", "diagnose", "operate", "perform", "prepare",
+        "measure", "run", "manipulate", "model", "modify", "complete", "find", "obtain",
+        "analyze", "compare", "contrast", "differentiate", "examine", "investigate", "categorize",
+        "trace", "relate", "organize", "attribute", "structure", "inspect", "probe", "correlate",
+        "separate", "subdivide", "infer", "detect", "uncover", "dissect", "scrutinize", "distinguish", "map",
+        "evaluate", "assess", "justify", "critique", "defend", "judge", "recommend", "validate",
+        "rank", "appraise", "prioritize", "rate", "argue", "weigh", "verify", "review", "support",
+        "refute", "decide", "substantiate", "endorse", "reject", "audit", "challenge", "benchmark",
+        "design", "develop", "construct", "create", "formulate", "propose", "devise", "compose",
+        "plan", "synthesize", "generate", "invent", "build", "produce", "assemble", "integrate",
+        "engineer", "draft", "author", "architect", "establish", "originate", "adapt", "elaborate", "hypothesize",
+    }
     has_question_structure = (
         question.endswith("?")
         or bool(words and words[0].rstrip(":,.") in question_words)
@@ -790,6 +865,31 @@ def semantic_preservation_check(original: str, rewrite: str, *, threshold: float
     return True, score, f"Topic overlap {score:.0%}: {', '.join(sorted(overlap))}"
 
 
+_UNSUPPORTED_CONTEXT_PATTERNS = (
+    re.compile(r"\b(?:predict|forecast)\s+(?:the\s+)?(?:outcome|result)\s+of\b", re.I),
+    re.compile(r"\bunder\s+(?:the\s+)?(?:stated|specified|given|provided|these|those)\s+conditions\b", re.I),
+    re.compile(r"\bgiven\s+(?:the\s+)?(?:stated|specified|provided|following)\s+conditions\b", re.I),
+    re.compile(r"\b(?:based on|using|from)\s+(?:the\s+)?(?:provided|given|stated|specified)\s+(?:data|inputs?|measurements?|values?|parameters?|evidence)\b", re.I),
+    re.compile(r"\bin\s+(?:the\s+)?(?:stated|specified|given|provided|following)\s+(?:scenario|case|situation)\b", re.I),
+    re.compile(r"\bunder\s+(?:the\s+)?(?:stated|specified|given|provided)\s+constraints\b", re.I),
+)
+
+
+def unsupported_context_check(original: str, rewrite: str) -> tuple[bool, str]:
+    """Reject references to supplied conditions/data/scenarios absent from the source."""
+    if not original.strip():
+        return False, "Original question is empty"
+    source_lower = original.casefold()
+    for pattern in _UNSUPPORTED_CONTEXT_PATTERNS:
+        match = pattern.search(rewrite)
+        if match and not re.search(
+            r"\b(condition|scenario|case|situation|data|input|measurement|value|parameter|evidence|constraint|given|provided|stated|specified)\w*\b",
+            source_lower,
+        ):
+            return False, f"Introduces unsupported context: {match.group(0)!r}"
+    return True, "No unsupported context reference detected"
+
+
 def _retry_instruction(target_level: str, failure: str) -> str:
     if failure.startswith("Classified as"):
         instructions = {
@@ -812,6 +912,10 @@ def _validate_generated_candidate(question: str, rewrite: str, target_level: str
         return record
     valid, similarity, reason = semantic_preservation_check(question, rewrite)
     record["semantic_similarity"] = similarity
+    if not valid:
+        record["failure_reason"] = reason
+        return record
+    valid, reason = unsupported_context_check(question, rewrite)
     if not valid:
         record["failure_reason"] = reason
         return record
@@ -839,6 +943,96 @@ def _validate_generated_candidate(question: str, rewrite: str, target_level: str
     return record
 
 
+def _rewrite_instruction_issues(question: str, rewrite: str, target_level: str) -> list[str]:
+    """Catch a few high-confidence wording failures caused by noisy SFT targets.
+
+    This is deliberately not a Bloom classifier or a general semantic validator.
+    It flags unsupported claims about supplied requirements and obvious duplicated
+    source instructions, which can be repaired with one targeted local generation.
+    """
+    issues: list[str] = []
+    source = (question or "").strip()
+    output = (rewrite or "").strip()
+    if not output:
+        return ["empty rewrite"]
+
+    # Catch obvious decoding loops such as repeating the same relationship clause.
+    # This is a wording-quality check, not a Bloom-level classifier.
+    tokens = re.findall(r"[A-Za-z0-9_'-]+", output.casefold())
+    seen_ngrams: dict[tuple[str, ...], int] = {}
+    for size in (5, 4):
+        for index in range(max(0, len(tokens) - size + 1)):
+            ngram = tuple(tokens[index:index + size])
+            previous = seen_ngrams.get(ngram)
+            if previous is not None and index - previous >= size + 2:
+                issues.append("repeats the same wording or relationship clause")
+                break
+            seen_ngrams[ngram] = index
+        if issues:
+            break
+
+    source_has_requirements = bool(re.search(
+        r"\b(requirements?|constraints?|specifications?|rubric|criteria|standards?|provided evidence|given data|test results?)\b",
+        source,
+        flags=re.IGNORECASE,
+    ))
+    if not source_has_requirements and re.search(
+        r"\b(?:its|the|their)\s+(?:stated|specified|given|provided)\s+"
+        r"(?:requirements?|constraints?|specifications?|criteria|standards?)\b|"
+        r"\b(?:provided|supplied|given)\s+(?:evidence|rubric|criteria|measurements?|test results?)\b",
+        output,
+        flags=re.IGNORECASE,
+    ):
+        issues.append("claims that unstated requirements, constraints, criteria, or evidence were supplied")
+
+    if re.search(
+        r"\b(?:assess|evaluate|appraise|critique|justify|validate)\s+"
+        r"(?:the\s+)?(?:differences|similarities)\s+between\s+"
+        r"(?:differentiate|compare|explain|describe|identify|define|list|discuss)\b",
+        output,
+        flags=re.IGNORECASE,
+    ):
+        issues.append("duplicates the source command instead of expressing a clean student-facing task")
+
+    # Avoid a repeated imperative where the generated question embeds the whole
+    # source command as if it were a topic (e.g. '... between Differentiate bonds...').
+    source_match = re.match(
+        r"^\s*(differentiate|compare|explain|describe|identify|define|list|discuss|analyze|analyse)\b",
+        source,
+        flags=re.IGNORECASE,
+    )
+    if source_match and re.search(
+        r"\b(?:differences|similarities)\s+between\s+" + re.escape(source_match.group(1)) + r"\b",
+        output,
+        flags=re.IGNORECASE,
+    ):
+        issues.append("treats the original instruction verb as part of the topic")
+
+    return issues
+
+
+def _build_repair_prompt(base_prompt: str, question: str, target_level: str,
+                         draft: str, issues: list[str]) -> str:
+    """Append a narrowly scoped repair request without changing the model or task."""
+    prefix = re.sub(r"<\|im_start\|>assistant\s*$", "", base_prompt)
+    issue_text = "; ".join(issues)
+    repair_request = (
+        f"The draft has these wording defects: {issue_text}.\n"
+        f"Original question: {question.strip()}\n"
+        f"Fixed target level: {target_level}\n"
+        f"Draft to repair: {draft.strip()}\n\n"
+        "Rewrite the draft as ONE natural, student-facing exam question. Preserve the original topic and intent. " 
+        "Remove repeated phrases, clauses, and duplicated instructions; express each relationship only once. "
+        "Do not treat the original command verb as part of the topic. Do not claim that requirements, constraints, "
+        "rubrics, specifications, measurements, test results, or evidence were supplied unless the original question "
+        "actually supplies them. For Evaluate, make a defensible judgment about an inherent, topic-specific purpose, "
+        "outcome, validity, suitability, or trade-off; do not use a generic 'meets its stated requirements' template. "
+        "Use only context grounded in the original question or ordinary domain knowledge. Do not answer the question, "
+        "explain the repair, or add a Bloom label. Output only the repaired question."
+    )
+    return prefix + f"{IM_START}user\n{repair_request}{IM_END}\n{IM_START}assistant\n"
+
+
 @dataclass
 class TargetRewriteResult:
     rewritten: str
@@ -858,59 +1052,119 @@ def rewrite_to_target_level(
     predictor=None,
     predictor_error: str = "",
     max_tokens: int | None = None,
+    suggest_verb: bool = True,
+    action_verb: str | None = None,
 ) -> TargetRewriteResult:
-    """One greedy v3 GGUF rewrite. The classifier verifies; it does not replace the text."""
+    """Generate one target-level rewrite without post-generation classifier gating.
+
+    action_verb: use this verb in the prompt's verb slot (the app's retry passes the level's
+    first or second suggested verb when the first rewrite fails its checks).
+
+    The selected target and rewrite instructions guide generation. The Bloom
+    classifier is intentionally not run as a second pass: it can disagree with
+    a semantically reasonable rewrite and adds inference latency. Non-empty
+    generated text is returned for the teacher to inspect.
+    """
     target_level = _canonical_bloom_label(target_level)
-    prompt = build_v3_target_rewrite_prompt(question, target_level)
+    prompts = _load_v3_prompts()
+    candidates = prompts.select_action_verbs(question, target_level)
     model = llm if llm is not None else _get_llm()
-    try:
-        rewritten = generate_v3_rewrite(model, prompt, max_tokens=max_tokens)
-    except Exception as exc:
-        return TargetRewriteResult("", True, f"Generation error: {exc}", validation_error=True)
-    if not rewritten:
-        return TargetRewriteResult("", True, f"The v3 generator returned an empty {target_level} rewrite.")
-
-    if predictor is None and not predictor_error:
-        return TargetRewriteResult(
-            rewritten,
-            True,
-            "Rewrite generated. Classifier verification was not requested.",
-            validation_error=True,
-        )
-    if predictor is None:
-        return TargetRewriteResult(
-            rewritten,
-            True,
-            f"Rewrite generated. Classifier verification failed: {predictor_error}",
-            validation_error=True,
-        )
-    try:
-        validation = predictor.predict(rewritten)
-        predicted = _canonical_bloom_label(validation["prediction"])
-        confidence = float(validation.get("confidence") or 0.0)
-    except Exception as exc:
-        return TargetRewriteResult(
-            rewritten,
-            True,
-            f"Rewrite generated. Classifier verification failed: {exc}",
-            validation_error=True,
-        )
-    match = predicted == target_level and confidence >= V3_CLASSIFIER_CONFIDENCE_MIN
-    if predicted != target_level:
-        note = f"Classifier predicted {predicted} ({confidence:.0%}) for target {target_level}."
-    elif not match:
-        note = f"Classifier predicted {predicted} at {confidence:.0%}, below the 50% verification threshold."
-    else:
-        note = ""
-    return TargetRewriteResult(
-        rewritten,
-        not match,
-        note,
-        predicted_level=predicted,
-        confidence=confidence,
-        validation_match=match,
+    # suggest_verb=False reproduces the exact prompt the v3.9 model was trained on
+    # ("Start with a suitable action verb ..."), instead of injecting one suggested verb.
+    selected_verb = candidates[0] if (candidates and suggest_verb) else ""
+    if action_verb:
+        selected_verb = action_verb
+    prompt = build_v3_target_rewrite_prompt(
+        question, target_level, selected_action_verb=selected_verb
     )
+    try:
+        rewritten = generate_v3_rewrite(
+            model, prompt, max_tokens=max_tokens, repeat_penalty=1.08
+        ).strip()
+    except Exception as exc:
+        return TargetRewriteResult(
+            "", True, f"Generation error: {exc}", validation_error=True
+        )
+    if not rewritten:
+        return TargetRewriteResult(
+            "", True, f"The generator returned an empty {target_level} rewrite."
+        )
 
+    # Reject the known unsupported-requirements template without spending another
+    # full CPU inference pass. The previous behavior retried it, then still
+    # returned the same defective draft when the retry failed; the UI presented
+    # that draft as a rewrite despite needs_review=True.
+    issues = _rewrite_instruction_issues(question, rewritten, target_level)
+    unsupported_context = any(
+        "claims that unstated requirements" in issue for issue in issues
+    )
+    if unsupported_context:
+        return TargetRewriteResult(
+            rewritten="",
+            needs_review=True,
+            note=(
+                "The model produced a generic requirements-compliance template "
+                "without requirements in the source question. No rewrite was "
+                "returned; correct the Evaluate training examples or retry after "
+                "the model/prompt is updated."
+            ),
+            predicted_level="",
+            confidence=0.0,
+            validation_match=False,
+            validation_error=True,
+        )
+
+    # For other high-confidence wording defects, allow one targeted repair pass.
+    # Do not expose a known-defective repair as a successful rewrite.
+    if issues:
+        try:
+            repair_prompt = _build_repair_prompt(
+                prompt, question, target_level, rewritten, issues
+            )
+            repaired = generate_v3_rewrite(
+                model, repair_prompt, max_tokens=max_tokens, repeat_penalty=1.08
+            ).strip()
+            if repaired:
+                remaining_issues = _rewrite_instruction_issues(
+                    question, repaired, target_level
+                )
+                if not remaining_issues:
+                    rewritten = repaired
+                    issues = []
+                else:
+                    return TargetRewriteResult(
+                        rewritten="",
+                        needs_review=True,
+                        note="The model's repair still contains wording defects: "
+                             + "; ".join(remaining_issues),
+                        predicted_level="",
+                        confidence=0.0,
+                        validation_match=False,
+                        validation_error=True,
+                    )
+        except OperationCancelled:
+            # A user cancellation must terminate both the initial generation and repair.
+            raise
+        except Exception as exc:
+            return TargetRewriteResult(
+                rewritten="",
+                needs_review=True,
+                note=f"Target rewrite repair failed: {exc}",
+                predicted_level="",
+                confidence=0.0,
+                validation_match=False,
+                validation_error=True,
+            )
+
+    return TargetRewriteResult(
+        rewritten=rewritten,
+        needs_review=bool(issues),
+        note=("Wording needs review: " + "; ".join(issues)) if issues else "",
+        predicted_level="",
+        confidence=0.0,
+        validation_match=False,
+        validation_error=False,
+    )
 
 def run_target_rewrite_diagnostic(question: str = "Explain what virtual memory is.", *, samples_per_target: int = 5) -> list[dict]:
     """Capture raw evidence for every target without stopping after failures."""

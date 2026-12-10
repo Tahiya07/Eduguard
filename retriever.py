@@ -72,6 +72,7 @@ class RetrievalResult:
     topic: Optional[str] = None
     difficulty: Optional[str] = None
     final_score: float = 0.0
+    source: Optional[str] = None
 
 
 class PrivacyRetriever:
@@ -138,6 +139,7 @@ class PrivacyRetriever:
                     passage_prefix=profile.passage_prefix,
                     max_length=profile.max_length,
                     encode_batch_size=profile.encode_batch_size,
+                    hf_fallback=getattr(profile, "hf_fallback", None),
                 )
                 _ENCODER_CACHE[cache_key] = encoder
             self._model = encoder
@@ -197,6 +199,11 @@ class PrivacyRetriever:
             safe = " | ".join([p for p in (bloom, topic, difficulty, summary) if p.strip()])
             return safe or "protected academic assessment item", text
 
+        # Embed the section heading with public chunks so "smart contract threats" finds the chunk
+        # listing them even when the heading itself sits in an earlier chunk. Returned text is unchanged.
+        topic = str(getattr(doc, "topic", "") or "").strip()
+        if topic and not text.startswith(topic):
+            return f"{topic}\n{text}", text
         return text, text
 
     def build_index(self, documents: Sequence[Union[str, SafeDocumentChunk, object]]) -> None:
@@ -393,6 +400,7 @@ class PrivacyRetriever:
                     bloom_level=getattr(doc, "bloom_level", None),
                     topic=getattr(doc, "topic", None),
                     difficulty=getattr(doc, "difficulty", None),
+                    source=getattr(doc, "source", None),
                 )
             )
         return out

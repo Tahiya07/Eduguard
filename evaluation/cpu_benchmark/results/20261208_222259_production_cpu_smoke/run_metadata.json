@@ -1,0 +1,72 @@
+{
+  "run_id": "20261208_222259_production_cpu_smoke",
+  "started_utc": "2026-12-08T16:22:59Z",
+  "command": "python.exe -m evaluation.cpu_benchmark.run_benchmark --smoke",
+  "profile": "production",
+  "profile_description": "packaged production configuration (dist/EduGuard/.env and app_launcher.py)",
+  "profile_experimental": false,
+  "profile_env": {
+    "OFFLINE_MODE": "true",
+    "BLOOM_MODEL_SIZE": "0.5b",
+    "BLOOM_USE_QUANTIZED": "false",
+    "GENERATOR_REWRITE_LORA_SCALE": "0",
+    "RETRIEVAL_ENCODER": "bge-small",
+    "GENERATOR_THREADS": "8",
+    "GENERATOR_CONTEXT_TOKENS": "4096",
+    "GENERATOR_ANSWER_TOKENS": "160",
+    "GENERATOR_SUMMARY_TOKENS": "384",
+    "GENERATOR_MODERATION_TOKENS": "96",
+    "GENERATOR_REWRITE_TOKENS": "96"
+  },
+  "pinned_artifact_env": {
+    "GENERATOR_MODEL_PATH": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\gguf\\qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+    "BLOOM_MODEL_DIR": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test\\models\\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged"
+  },
+  "evaluation_root": "C:\\Users\\tahiy\\AppData\\Local\\Temp\\EduGuardBench_test",
+  "device": "cpu",
+  "warmup": 1,
+  "runs": 2,
+  "smoke": true,
+  "tasks": [
+    "embedding_query",
+    "faiss_search",
+    "bloom_classification",
+    "academic_qa"
+  ],
+  "workers": [
+    {
+      "task": "embedding_query",
+      "available_ram_mb_before": 833.8,
+      "exit_code": 0,
+      "wall_s": 105.75
+    },
+    {
+      "task": "faiss_search",
+      "available_ram_mb_before": 813.0,
+      "exit_code": 0,
+      "wall_s": 45.94
+    },
+    {
+      "task": "bloom_classification",
+      "available_ram_mb_before": 2500.3,
+      "exit_code": 0,
+      "wall_s": 81.51
+    },
+    {
+      "task": "academic_qa",
+      "available_ram_mb_before": 2468.7,
+      "exit_code": 0,
+      "wall_s": 372.12
+    }
+  ],
+  "shell_values_ignored": {},
+  "preflight": {
+    "passed": true,
+    "failed": [],
+    "warnings": [
+      "resources/available_ram_gb"
+    ]
+  },
+  "artifacts_verified_after_run": true,
+  "finished_utc": "2026-12-08T16:35:12Z"
+}

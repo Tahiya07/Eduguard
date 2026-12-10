@@ -1,0 +1,13 @@
+task,phase,index,item_id,status,latency_s,peak_rss_mb_sampled,peak_uss_mb_sampled,rss_before_mb,rss_after_mb,uss_after_mb,process_cpu_time_s,process_cpu_util_pct,process_cpu_util_pct_of_machine,system_cpu_util_pct_mean,rss_samples,uss_samples,uss_read_s_mean,predicted_level,accepted,confidence,input_tokens,matches_dataset_label,texts,embedding_dim,texts_per_s,returned,top_cosine
+bloom_classification,warmup,0,figshare_test_row_0000,ok,1.5990763999870978,1542.79,1506.02,1064.64,1529.98,1506.02,7.6406,477.8,39.8,69.3,15,1,0.057,Understand,True,0.8894,165,True,,,,,
+bloom_classification,measured,0,figshare_test_row_0001,ok,0.8387663000030443,1544.31,1519.87,1530.54,1544.31,1519.87,5.3594,639.0,53.2,73.0,8,1,0.0581,Analyze,True,0.9678,161,True,,,,,
+bloom_classification,measured,1,figshare_test_row_0002,ok,0.8975562999839894,1546.82,1519.87,1544.39,1502.04,1477.5,5.6406,628.4,52.4,76.4,9,1,0.0602,Understand,True,0.8634,170,True,,,,,
+bloom_classification,measured,2,figshare_test_row_0003,ok,1.3124112999939825,1502.79,1477.5,1502.04,1397.7,1385.85,6.625,504.8,42.1,90.5,12,1,0.0669,Understand,True,0.8876,179,True,,,,,
+embedding_passages,warmup,0,qa_answers_000_011,ok,0.5857768999994732,569.8,484.51,536.82,549.06,484.51,3.4219,584.2,48.7,61.7,6,0,,,,,739,,12,384,20.486,,
+embedding_passages,measured,0,qa_answers_012_023,ok,0.2770156000042334,568.55,503.99,549.6,568.55,503.99,1.5469,558.4,46.5,74.7,3,1,0.0212,,,,746,,12,384,43.319,,
+embedding_passages,measured,1,qa_answers_024_035,ok,0.28277210000669584,569.29,504.72,569.04,569.29,504.72,2.1094,746.0,62.2,76.3,3,0,,,,,665,,12,384,42.437,,
+embedding_passages,measured,2,qa_answers_036_047,ok,0.18587899999693036,570.77,506.45,569.77,570.77,506.45,1.3281,714.5,59.5,73.3,2,0,,,,,397,,12,384,64.558,,
+retrieval,warmup,0,QA-0002,ok,0.07927019998896867,606.61,535.3,606.61,579.33,507.45,0.3438,433.6,36.1,58.1,1,0,,,,,,,,,,77,0.8284
+retrieval,measured,0,QA-0006,ok,0.032542900007683784,579.65,507.73,579.63,579.65,507.73,0.2344,720.2,60.0,,0,0,,,,,,,,,,77,0.7915
+retrieval,measured,1,QA-0029,ok,0.0304930999991484,579.91,507.73,579.91,579.5,507.58,0.2031,666.1,55.5,,0,0,,,,,,,,,,77,0.6169
+retrieval,measured,2,QA-0057,ok,0.0395554999995511,579.91,507.98,579.76,579.91,507.98,0.1875,474.0,39.5,,0,0,,,,,,,,,,77,0.7729

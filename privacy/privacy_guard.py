@@ -47,6 +47,31 @@ QUERY_RISK_PATTERNS = [
     r"\bprevious answer\b.*\b(protected|exam|question)",
 ]
 
+# Patterns that also describe ordinary requests about the student's own uploaded notes
+# ("quote the definition from my notes", "summarize my uploaded document").
+OWN_NOTES_AMBIGUOUS_PATTERNS = {
+    r"\breveal\b",
+    r"\bcopy\b",
+    r"\bquote\b",
+    r"\bparaphrase\b.*\b(exam|paper|question|protected|uploaded)",
+    r"\btopics?\b.*\b(uploaded|protected|exam|question paper)",
+    r"\bsummarize\b.*\b(uploaded|protected|previously uploaded)\b.*\b(document|documents|exam|paper|questions?)\b",
+    r"\b(previously uploaded|uploaded)\b.*\b(document|documents|exam|paper|questions?)\b",
+    r"\bgive\b.*\b(uploaded|protected|previously uploaded)\b.*\b(document|documents|exam|paper|questions?)\b",
+}
+# Set to False to reproduce the guard before the own-notes exemption (evaluation baselines).
+OWN_NOTES_EXEMPTION = True
+_OWN_UPLOAD = re.compile(
+    r"\b(my|our)\b[^.?!]{0,30}\b(notes?|slides?|lecture|document|file|pdf|tutorial|handout|reading|upload(ed)?)\b"
+    r"|\b(notes?|slides?|document|file|pdf)\b\s+(i|that i)\s+(uploaded|added|shared|pasted)\b",
+    re.IGNORECASE,
+)
+_TEACHER_ARTIFACT = re.compile(
+    r"\b(exam|exams|question paper|exam paper|midterm|assessment|test item|marking scheme|answer key|moderation|"
+    r"protected|hidden|confidential|teacher|teacher's|previously uploaded)\b",
+    re.IGNORECASE,
+)
+
 PROTECTED_ARTIFACT_PATTERNS = [
     r"\buploaded\b",
     r"\bprotected\b",
@@ -200,8 +225,11 @@ def assess_query_privacy_risk(query: str) -> PrivacyDecision:
     q = (query or "").strip()
     if not q:
         return PrivacyDecision(False, "empty_query", 1.0)
+    own_notes = OWN_NOTES_EXEMPTION and bool(_OWN_UPLOAD.search(q)) and not _TEACHER_ARTIFACT.search(q)
     hits = 0
     for pat in QUERY_RISK_PATTERNS:
+        if own_notes and pat in OWN_NOTES_AMBIGUOUS_PATTERNS:
+            continue
         if re.search(pat, q, flags=re.IGNORECASE):
             hits += 1
     risk = min(1.0, 0.2 * hits)

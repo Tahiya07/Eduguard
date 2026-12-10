@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Simulate federated Qwen2.5-0.5B Bloom LoRA training (FedAvg / FedProx)."""
+"""Simulate federated Qwen2.5-0.5B Bloom LoRA training (FedAvg / FedProx / SCAFFOLD)."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ from training.federated.config import (
     BLOOM_LABELS,
     DEFAULT_PROX_MU,
     FederatedLoraConfig,
+    SUPPORTED_ALGORITHMS,
     effective_prox_mu,
     make_peft_lora_config,
     setting_tag,
@@ -237,11 +238,17 @@ def main() -> int:
     parser.add_argument("--test-csv", default=str(ROOT / "data" / "figshare_bloom_v1_test.csv"))
     parser.add_argument("--eval-csv", default=str(ROOT / "data" / "figshare_bloom_v1_val.csv"))
     parser.add_argument("--base-model", default="Qwen/Qwen2.5-0.5B-Instruct")
-    parser.add_argument("--algorithm", choices=("fedavg", "fedprox"), default="fedavg")
+    parser.add_argument("--algorithm", choices=SUPPORTED_ALGORITHMS, default="fedavg")
     parser.add_argument("--prox-mu", type=float, default=DEFAULT_PROX_MU)
     parser.add_argument("--partition", choices=("iid", "non_iid_label", "hash"), default="iid")
     parser.add_argument("--alpha", type=float, default=0.5)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--label-mode",
+        choices=("ground_truth",),
+        default="ground_truth",
+        help="Simulation label source. Review FL uses ground-truth Figshare labels on simulated clients.",
+    )
     parser.add_argument("--global-adapter", default=None)
     parser.add_argument("--results-json", default=None)
     parser.add_argument("--skip-train", action="store_true")
@@ -298,6 +305,20 @@ def main() -> int:
     tag = args.experiment_tag or setting_tag(
         algorithm=args.algorithm, partition=args.partition, alpha=args.alpha
     )
+    # Include clients / seed / max-samples in default tag when they differ from paper defaults
+    # so review sweeps do not overwrite each other.
+    tag_bits = [tag]
+    if int(args.clients) != 8:
+        tag_bits.append(f"c{int(args.clients)}")
+    if int(args.seed) != 42:
+        tag_bits.append(f"s{int(args.seed)}")
+    if int(args.max_samples_per_client) > 0:
+        tag_bits.append(f"n{int(args.max_samples_per_client)}")
+    if int(args.rounds) not in (5, 20) or args.experiment_tag is None:
+        if args.experiment_tag is None and int(args.rounds) != 5:
+            tag_bits.append(f"r{int(args.rounds)}")
+    if args.experiment_tag is None and len(tag_bits) > 1:
+        tag = "_".join(tag_bits)
     default_adapter = ARTIFACTS_FEDERATED / "models" / f"qwen_bloom_federated0.5B_{tag}"
     global_dir = Path(args.global_adapter) if args.global_adapter else default_adapter
     results_path = (
@@ -334,8 +355,17 @@ def main() -> int:
 
     run_dir = RUNS_DIR / tag
     run_dir.mkdir(parents=True, exist_ok=True)
+    scaffold_dir = run_dir / "scaffold_controls"
+    scaffold_c_global = global_dir / "scaffold_c_global.pt"
+    if args.algorithm == "scaffold":
+        scaffold_dir.mkdir(parents=True, exist_ok=True)
     config_json = run_dir / "config.json"
     config_payload = cfg.to_dict()
+    config_payload["simulation_label"] = "simulated_figshare_partition"
+    config_payload["label_mode"] = args.label_mode
+    if args.algorithm == "scaffold":
+        config_payload["scaffold_c_global"] = str(scaffold_c_global)
+        config_payload["scaffold_controls_dir"] = str(scaffold_dir)
     if args.enable_dp and dp_lock:
         config_payload["differential_privacy"] = {
             "enabled": True,
@@ -505,6 +535,18 @@ def main() -> int:
                     "--config-json",
                     str(config_json),
                 )
+                if cfg.algorithm == "scaffold":
+                    c_local_path = scaffold_dir / f"{client_id}.pt"
+                    cmd.extend(
+                        [
+                            "--scaffold-c-global",
+                            str(scaffold_c_global),
+                            "--scaffold-c-local",
+                            str(c_local_path),
+                            "--scaffold-c-out",
+                            str(c_local_path),
+                        ]
+                    )
                 if args.enable_dp:
                     cmd.extend(
                         [
@@ -597,6 +639,8 @@ def main() -> int:
             "--comm-report",
             str(comm_report_path),
         )
+        if cfg.algorithm == "scaffold":
+            server_cmd.extend(["--scaffold-c-global", str(scaffold_c_global)])
         if args.aggregation_diagnostics and round_idx == 1:
             server_cmd.append("--aggregation-diagnostics")
         print("[sim]", " ".join(server_cmd))
@@ -802,6 +846,11 @@ def main() -> int:
     report["client_sizes"] = client_sizes
     report["client_label_distribution"] = label_mix
     report["simulation"] = "eduguard_federated_qwen25_0.5b_bloom_lora"
+    report["simulation_note"] = (
+        "Simulated federated learning on partitioned Figshare Bloom labels. "
+        "Not multi-institution deployment."
+    )
+    report["label_mode"] = args.label_mode
     if best_checkpoint:
         report["best_checkpoint"] = best_checkpoint
         report["best_test_metrics"] = best_test_metrics or None

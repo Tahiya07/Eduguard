@@ -1,0 +1,202 @@
+{
+  "schema": "eduguard-cpu-benchmark-artifact-lock/1",
+  "recorded_utc": "2026-12-08T16:04:48Z",
+  "recorded_from": {
+    "models_and_config": "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\dist\\EduGuard (portable package written by build_exe.bat; models by scripts/copy_runtime_models.bat)",
+    "datasets": "repository checkout"
+  },
+  "hash_provenance": "Hashes were computed from the files of the built portable package on the build machine. No independently published hashes exist for the GGUF or the classifier; see each artifact's 'provenance' for the cross-checks against the source files.",
+  "artifacts": {
+    "generator": {
+      "id": "multitask_eduguard_v3_9_q4_k_m",
+      "kind": "file",
+      "path": "models/gguf/qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+      "description": "Qwen2.5-1.5B multitask EduGuard v3.9 generator (QA, summarization, Bloom rewrite)",
+      "base_model": "Qwen2.5-1.5B (merged multitask fine-tune v3.9)",
+      "format": "GGUF Q4_K_M",
+      "expected_gguf_metadata": {
+        "general.architecture": "qwen2",
+        "general.file_type": "15",
+        "general.size_label": "1.5B"
+      },
+      "files": [
+        {
+          "path": "models/gguf/qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+          "bytes": 986048160,
+          "sha256": "9cab3f45e50387f1e83db1504fb1c08efa69daaa31b0916eba62db38eba1bcc2",
+          "primary": true
+        }
+      ],
+      "provenance": {
+        "source_path": "models/gguf/qwen15b_multitask_eduguard_v3_9_q4_k_m.gguf",
+        "source_sha256": "9cab3f45e50387f1e83db1504fb1c08efa69daaa31b0916eba62db38eba1bcc2",
+        "note": "the packaged file is a byte-identical copy of the repository file"
+      }
+    },
+    "bloom_classifier": {
+      "id": "fedprox_iid_r20_best_r20_merged",
+      "kind": "directory",
+      "path": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+      "extra_files": "forbidden",
+      "description": "Bloom classifier: Qwen2.5-0.5B-Instruct, FedProx, IID, round 20 best, merged",
+      "base_model": "Qwen2.5-0.5B-Instruct",
+      "format": "safetensors, FP16 storage (loaded as FP32 on CPU)",
+      "expected_runtime_dtype_cpu": "float32",
+      "files": [
+        {
+          "path": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/chat_template.jinja",
+          "bytes": 2561,
+          "sha256": "8aa40ce145adb73cb3a75194dc0224702a95850ec5275cabb728496bbd749fc6"
+        },
+        {
+          "path": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/config.json",
+          "bytes": 1646,
+          "sha256": "9886536cfb5a84e8716b45bf92777c21146321b043fb8935fb92d5f9c02487f7"
+        },
+        {
+          "path": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/model.safetensors",
+          "bytes": 988108376,
+          "sha256": "4b1944ae590843610e45c66d4a46460b3584f5fac6bec87fb99cddb4ef7c3772",
+          "primary": true
+        },
+        {
+          "path": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/tokenizer.json",
+          "bytes": 11421892,
+          "sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8"
+        },
+        {
+          "path": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged/tokenizer_config.json",
+          "bytes": 724,
+          "sha256": "154e5ff1e7c152d964edf30da854ea62465c767719ac8e97e58babf2d4fa9079"
+        }
+      ],
+      "provenance": {
+        "source_dir": "models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged",
+        "source_model_safetensors_sha256": "0910412cb06227be0baa7e6aadebe56952f81ad2815722a735dc2ad3d640f29e",
+        "source_model_safetensors_bytes": 1976185064,
+        "source_storage": "float32",
+        "export_script": "scripts/export_classifier_fp16.py",
+        "note": "the packaged model.safetensors is the FP16 export of the FP32 source; tokenizer and chat template files are byte-identical to the source; config.json differs only in its dtype field. Check with verify_classifier_export.py."
+      }
+    },
+    "retrieval_encoder": {
+      "id": "BAAI/bge-small-en-v1.5",
+      "kind": "directory",
+      "path": "models/bge-small",
+      "extra_files": "allowed",
+      "description": "Retrieval encoder",
+      "format": "safetensors (transformers)",
+      "files": [
+        {
+          "path": "models/bge-small/1_Pooling/config.json",
+          "bytes": 190,
+          "sha256": "d1caf60c96f5fba2157c0c26b76d80818fad6cf0b8eb5e73ec372ff9818eba5c"
+        },
+        {
+          "path": "models/bge-small/config.json",
+          "bytes": 743,
+          "sha256": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"
+        },
+        {
+          "path": "models/bge-small/config_sentence_transformers.json",
+          "bytes": 124,
+          "sha256": "940d5f50db195fa6e5e6a4f122c095f77880de259d74b14a65779ed48bdd7c56"
+        },
+        {
+          "path": "models/bge-small/model.safetensors",
+          "bytes": 133466304,
+          "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+          "primary": true
+        },
+        {
+          "path": "models/bge-small/modules.json",
+          "bytes": 349,
+          "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+        },
+        {
+          "path": "models/bge-small/sentence_bert_config.json",
+          "bytes": 52,
+          "sha256": "84e39fda68ccbff05bfa723ae9c0e70e23e2ec373b76e0f8c6e71af72a693cbf"
+        },
+        {
+          "path": "models/bge-small/special_tokens_map.json",
+          "bytes": 125,
+          "sha256": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+        },
+        {
+          "path": "models/bge-small/tokenizer.json",
+          "bytes": 711396,
+          "sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+        },
+        {
+          "path": "models/bge-small/tokenizer_config.json",
+          "bytes": 366,
+          "sha256": "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+        },
+        {
+          "path": "models/bge-small/vocab.txt",
+          "bytes": 231508,
+          "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+        }
+      ],
+      "provenance": {
+        "note": "packaged files are byte-identical to the repository models/bge-small files"
+      }
+    }
+  },
+  "config": {
+    "env": {
+      "path": ".env",
+      "bytes": 647,
+      "sha256": "01044f1fa0a9c5bd8e963b3601f09d6819f8b5a5aedbae16f0f0c95d1813d36e",
+      "source": "dist/EduGuard/.env (written by build_exe.bat)"
+    }
+  },
+  "datasets": {
+    "figshare_test": {
+      "path": "data/figshare_bloom_v1_test.csv",
+      "bytes": 40564,
+      "sha256": "7ee161c5f006a8e939df97d7528a1ec64e877701ac74c56e1afd63d0a262eb97",
+      "sha256_lf": "b591fa41c6312f2008d6735fcc7244933d35f0cb1c1160fee59fb6484af93acf",
+      "reference_sha256_lf": null,
+      "reference_source": null
+    },
+    "qa_test": {
+      "path": "data/multitask_bloom_rewrite_separate_eduguard_v3_9/qa/test.jsonl",
+      "bytes": 420062,
+      "sha256": "ef4cd4dcac99b470e933af38c05be1e0d30ceab94ed230828ae281317b764f31",
+      "sha256_lf": "deeea41f84a80349479cc2fca76c18d7ff99133d543f5cbb33ea2a85bad0e904",
+      "reference_sha256_lf": "deeea41f84a80349479cc2fca76c18d7ff99133d543f5cbb33ea2a85bad0e904",
+      "reference_source": "data/multitask_bloom_rewrite_separate_eduguard_v3_9/dataset_manifest.json generated_files_sha256 (LF line endings)"
+    },
+    "summarization_test": {
+      "path": "data/multitask_bloom_rewrite_separate_eduguard_v3_9/summarization/test.jsonl",
+      "bytes": 7622182,
+      "sha256": "88c0badf63e36ccb6571927ba2ec59c41c0e982427a5b010b77b32c627d3b8ae",
+      "sha256_lf": "3b51a4f876b063ab870a08ad52290f39949937df954f74c0e8bea347f5ccb595",
+      "reference_sha256_lf": "3b51a4f876b063ab870a08ad52290f39949937df954f74c0e8bea347f5ccb595",
+      "reference_source": "data/multitask_bloom_rewrite_separate_eduguard_v3_9/dataset_manifest.json generated_files_sha256 (LF line endings)"
+    },
+    "rewrite_test": {
+      "path": "data/multitask_bloom_rewrite_separate_eduguard_v3_9/bloom_rewrite/test.jsonl",
+      "bytes": 6237240,
+      "sha256": "e912dba92954c7b7629e4825cbbbf5ab06471ee53fcec97abdd67fd925e3ffaf",
+      "sha256_lf": "6cdc56109a5e079180167df8e602dc073ff1e34717bf3296e6e1672eb16e6c88",
+      "reference_sha256_lf": "6cdc56109a5e079180167df8e602dc073ff1e34717bf3296e6e1672eb16e6c88",
+      "reference_source": "data/multitask_bloom_rewrite_separate_eduguard_v3_9/dataset_manifest.json generated_files_sha256 (LF line endings)"
+    }
+  },
+  "runtime": {
+    "reference_environment": ".venv-build (the environment build_exe.bat packaged)",
+    "python": "3.10.11",
+    "requirements": "evaluation/cpu_benchmark/requirements-packaged-reference.txt",
+    "llama_cpp_libraries": {
+      "ggml-base.dll": "91cebd8aadf947c14f8bf81ec6081fcc0826945cc7b2da0023931455af0a7c42",
+      "ggml-cpu.dll": "ad2c4de97775d6ca18a4a0fa383124cca90f6bb22f6fe38da3f0d22ce930d65b",
+      "ggml.dll": "5f41260b63d0adae6f0ec5ccbff067e7a6d337b23ca56fd3c99c2fabbaa6d310",
+      "llama.dll": "57e3b90862c08d8b576cca18b9536db1bb45262019f37a9796c4c0c0344d3573",
+      "mtmd.dll": "47e4fa2e4cee9acafee32adc89ef717139023153bae59945941cc5c896ac4d3b"
+    },
+    "llama_cpp_libraries_source": "dist/EduGuard/backend/_internal/llama_cpp/lib"
+  }
+}

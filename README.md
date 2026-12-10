@@ -1,54 +1,25 @@
 # EduGuard
 
-Offline academic assistant and the locked paper evidence for that system.
+EduGuard is an offline academic assistant for working with local course material. It supports student question answering and summaries, plus teacher tools for Bloom classification and assessment review.
 
-## Attach this with the manuscript
+## First run and local access
 
-```text
-paper/attachment/
-```
+1. Start EduGuard and open **Access codes** from the home page or navigation.
+2. Create different student and teacher access codes. Use at least 10 characters for each.
+3. Save the recovery key shown at setup. Download it or store it somewhere private; EduGuard cannot email or retrieve it because setup works offline.
+4. If a code is forgotten, open **Access codes → Forgot code?**, enter the recovery key, and choose a new code. Resetting a code signs out existing sessions and creates a replacement recovery key.
+5. While signed in, use **Access codes → Change access code** to update the code for the active role.
 
-Rebuild it after any paper-artifact change:
+Access codes are stored locally as salted PBKDF2 hashes. A random signing secret is generated for the installation. The credential record is written under `data/access_control.json`; keep the whole local `data` directory when backing up the installation. Removing that record resets first-run setup and invalidates existing sessions. The recovery key can reset either role, so keep it private.
 
-```bash
-python scripts/build_paper_attachment.py
-```
+## Development
 
-That folder holds the eight figures, final tables, provenance files, and both LaTeX sources. It does not include model weights.
+- Backend: `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`
+- Frontend: `cd frontend` then `npm run dev`
+- Example environment values are in `.env.example`. Authentication codes are managed in the app, not configured in `.env`.
 
-Editable sources (do not edit the attachment by hand):
+## Portable Windows build
 
-| Item | Path |
-|------|------|
-| IEEE manuscript | `paper/ieee_openjournal/manuscript.tex` |
-| Elsevier manuscript | `paper/elsevier/manuscript.tex` |
-| Shared figures | `paper/figures/` |
-| Shared tables | `paper/tables/` |
-| Inventory | `paper/final_experiment_inventory.md` |
-| Validation | `paper/final_validation_report.md` |
+Run `build_exe.bat --no-pause` from the project folder after installing the build dependencies and placing the generator and retrieval models at the paths configured by the build scripts. The script verifies required files in `dist\EduGuard` before reporting success. Ship the entire `dist\EduGuard` folder, not only `EduGuard.exe`.
 
-## Repository map
-
-| Path | What it is |
-|------|------------|
-| `backend/`, `frontend/` | Running application |
-| `privacy/` | PrivacyGuard |
-| `retriever.py`, `ingestion.py` | Local retrieval and document intake |
-| `training/`, `experiments/federated/` | Bloom classifier, including FedAvg and FedProx |
-| `experiments/multitask_bloom_rewrite/` | 1.5B v3 generator. Pre-v3 result folders are historical only |
-| `artifacts/` | Stored metrics. Paper numbers are taken from the files named in the validation report |
-| `scripts/final_paper_experiments.py` | Regenerates figures and tables from those metrics |
-| `scripts/proof3_rag_retrieval_eval.py` | Retrieval proof. Current status is not paper-ready |
-| `scripts/proof4_protected_content_eval.py` | Attack block, leakage, and false-block rates |
-| `data/` | Figshare splits and multitask JSONL |
-| `models/` | Local weights (not part of the paper attachment) |
-
-## Selected configuration
-
-- Bloom classifier: FedProx IID, 20 rounds, best round 20, Qwen2.5-0.5B sequence classification
-- Generator: Qwen2.5-1.5B multitask LoRA, exported/merged and quantized to GGUF
-- Runtime path: `models/qwen.gguf` by default (`GENERATOR_MODEL_PATH` can override it)
-- The same local generator is shared by student chat/RAG and teacher QA, summarization, and rewrite. Replace `models/qwen.gguf` with the selected GGUF and restart the backend to load it. The Bloom classifier remains a separate sequence-classification model.
-- Task isolation: each backend action supplies a task-locked prompt (QA/chat, summarization, Bloom rewrite, or linguistic editing). The model must not change task because a user message, quoted source text, or conversation history asks it to; route a different task through its dedicated UI/API action. This reduces task interference but does not guarantee zero errors, so validate each route with regression tests.
-
-Pre-v3 multitask runs, the unified-table accuracy of 0.840, empty human ratings, and the differential-privacy utility collapse are not main-paper evidence. See `paper/final_experiment_inventory.md`.
+`update_dist.bat --no-pause` updates frontend assets and runtime models in an existing package. Use the full build after changing backend Python code. Do not run the distribution updater against a package with user data you need to keep; it clears saved web-session data.

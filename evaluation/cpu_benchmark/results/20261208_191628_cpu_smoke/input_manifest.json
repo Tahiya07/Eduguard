@@ -1,0 +1,195 @@
+{
+  "policy": "item IDs, lengths and SHA-256 hashes only; no input or output text is stored",
+  "tasks": {
+    "embedding_passages": {
+      "task": "embedding_passages",
+      "datasets": [
+        {
+          "key": "qa_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\qa\\test.jsonl",
+          "sha256": "ef4cd4dcac99b470e933af38c05be1e0d30ceab94ed230828ae281317b764f31",
+          "sensitivity": "originally authored QA items; text kept out of reports"
+        },
+        {
+          "key": "summarization_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\summarization\\test.jsonl",
+          "sha256": "88c0badf63e36ccb6571927ba2ec59c41c0e982427a5b010b77b32c627d3b8ae",
+          "sensitivity": "curriculum-derived lecture material (restricted): IDs and hashes only"
+        }
+      ],
+      "pool_size": 24,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "qa_answers_000_011",
+          "source_ids": [
+            "QA-0002",
+            "QA-0006",
+            "QA-0029",
+            "QA-0057",
+            "QA-0061",
+            "QA-0088",
+            "QA-0099",
+            "QA-0122",
+            "QA-0126",
+            "QA-0127",
+            "QA-0128",
+            "QA-0142"
+          ],
+          "passages_count": 12,
+          "passages_sha256": "14e6e9c4584d1e607ba9608de519ed60d716a69b4781399409e93d4f8b8e775a"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "qa_answers_012_023",
+          "source_ids": [
+            "QA-0144",
+            "QA-0156",
+            "QA-0161",
+            "QA-0163",
+            "QA-0165",
+            "QA-0167",
+            "QA-0174",
+            "QA-0193",
+            "QA-0201",
+            "QA-0230",
+            "QA-0236",
+            "QA-0241"
+          ],
+          "passages_count": 12,
+          "passages_sha256": "0a2e69c4b31bc22c4ad4e78875fbc31eda9de067cd0e33510f64ae1fa7ce825f"
+        },
+        {
+          "item_id": "qa_answers_024_035",
+          "source_ids": [
+            "QA-0294",
+            "QA-0298",
+            "QA-0304",
+            "QA-0324",
+            "QA-0336",
+            "QA-0339",
+            "QA-0349",
+            "QA-0351",
+            "QA-0362",
+            "QA-0382",
+            "QA-0406",
+            "QA-0422"
+          ],
+          "passages_count": 12,
+          "passages_sha256": "25923351c00be393889d4c30eb0aa1bc23a8adf4acbd5fa44fc18121843aa70d"
+        },
+        {
+          "item_id": "qa_answers_036_047",
+          "source_ids": [
+            "QA-0425",
+            "QA-0429",
+            "QA-0437",
+            "QA-0444",
+            "QA-0449",
+            "QA-0469",
+            "QA-0485",
+            "QA-0488",
+            "QA-0502",
+            "QA-0528",
+            "QA-0529",
+            "QA-0535"
+          ],
+          "passages_count": 12,
+          "passages_sha256": "9b0d010bd663c1052304518fc770cbf6bbe7c41d758bf04e749e1ee2e1a51320"
+        }
+      ]
+    },
+    "retrieval": {
+      "task": "retrieval",
+      "datasets": [
+        {
+          "key": "qa_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\qa\\test.jsonl",
+          "sha256": "ef4cd4dcac99b470e933af38c05be1e0d30ceab94ed230828ae281317b764f31",
+          "sensitivity": "originally authored QA items; text kept out of reports"
+        }
+      ],
+      "pool_size": 147,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "QA-0002",
+          "qa_type": "reasoning",
+          "question_chars": 118,
+          "question_sha256": "727bc04c54f591f1766ad48e19a20199a475e2a12baf8a9193a82fc7561eec4e"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "QA-0006",
+          "qa_type": "analytical",
+          "question_chars": 123,
+          "question_sha256": "40f56aa1961276e01e9b8b25d34fe2a410b5216c18da0c53ce81c8c2b4f23b92"
+        },
+        {
+          "item_id": "QA-0029",
+          "qa_type": "calculation",
+          "question_chars": 81,
+          "question_sha256": "1f5182052a657c84569726328212418312ba6983d7dd5e34894fb2a5549eb86a"
+        },
+        {
+          "item_id": "QA-0057",
+          "qa_type": "application",
+          "question_chars": 136,
+          "question_sha256": "4e48942dea228675f4b31f9bc503107d940220583fd17f519c8aad8770293273"
+        }
+      ],
+      "retrieval_corpus": {
+        "source": "qa_test question + reference_answer",
+        "sections": 147,
+        "chars": 51495,
+        "sha256": "75995a6fa9c7d6ff9d28662658e0f03fb9c147f7a79ce380725722eb4ea458d5"
+      }
+    },
+    "bloom_classification": {
+      "task": "bloom_classification",
+      "datasets": [
+        {
+          "key": "figshare_test",
+          "path": "data\\figshare_bloom_v1_test.csv",
+          "sha256": "7ee161c5f006a8e939df97d7528a1ec64e877701ac74c56e1afd63d0a262eb97",
+          "sensitivity": "public dataset (Figshare Bloom taxonomy questions)"
+        }
+      ],
+      "pool_size": 350,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "figshare_test_row_0000",
+          "gold_level": "Understand",
+          "question_chars": 112,
+          "question_sha256": "ff7caa9ee864af4c51163376d4d7d302ad999369f4d91b76af8c2d1b8adfab00"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "figshare_test_row_0001",
+          "gold_level": "Analyze",
+          "question_chars": 114,
+          "question_sha256": "e3306451e17d0f8bdbacd678b6e41df0c32628d5dab42f123f5fe4776314683d"
+        },
+        {
+          "item_id": "figshare_test_row_0002",
+          "gold_level": "Understand",
+          "question_chars": 158,
+          "question_sha256": "4f325d932295476871d9ddcf788eeeae7f961ca7e80708ecc815899e1729f858"
+        },
+        {
+          "item_id": "figshare_test_row_0003",
+          "gold_level": "Understand",
+          "question_chars": 200,
+          "question_sha256": "6ff8a9aac750b6ce3085701b06562c977287fb417c15857f4184308b58d1892c"
+        }
+      ]
+    }
+  }
+}

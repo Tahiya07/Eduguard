@@ -1,0 +1,10 @@
+task,phase,index,item_id,status,latency_s,peak_rss_mb_sampled,peak_uss_mb_sampled,rss_before_mb,rss_after_mb,uss_after_mb,process_cpu_time_s,process_cpu_util_pct,process_cpu_util_pct_of_machine,system_cpu_util_pct_mean,rss_samples,uss_samples,uss_read_s_mean,predicted_level,accepted,confidence,input_tokens,matches_dataset_label,texts,embedding_dim,texts_per_s,returned,k
+bloom_classification,warmup,0,figshare_test_row_0000,ok,2.1262309000012465,1417.08,1410.73,285.88,1417.08,1410.73,10.7031,503.4,41.9,74.5,19,2,0.0436,Understand,True,0.8894,165,True,,,,,
+bloom_classification,measured,0,figshare_test_row_0001,ok,0.9514594000065699,1435.41,1427.75,1419.75,1435.41,1427.75,6.375,670.0,55.8,72.1,9,1,0.0664,Analyze,True,0.9678,161,True,,,,,
+bloom_classification,measured,1,figshare_test_row_0002,ok,0.9886587999935728,1438.21,1427.77,1435.44,1425.8,1418.13,6.9375,701.7,58.5,71.6,9,1,0.0714,Understand,True,0.8634,170,True,,,,,
+embedding_query,warmup,0,QA-0002,ok,0.16012009998667054,542.38,478.42,535.99,542.38,478.42,0.625,390.3,32.5,82.4,2,0,,,,,35,,1,384,6.245,,
+embedding_query,measured,0,QA-0006,ok,0.01863979999325238,543.07,479.0,542.88,543.07,479.0,0.1562,838.3,69.9,,0,0,,,,,37,,1,384,53.649,,
+embedding_query,measured,1,QA-0029,ok,0.019586399983381853,543.49,479.27,543.46,543.49,479.27,0.1562,797.7,66.5,,0,0,,,,,30,,1,384,51.056,,
+faiss_search,warmup,0,QA-0002,ok,0.021562099980656058,607.19,535.05,606.47,607.19,535.05,0.0,0.0,0.0,,0,0,,,,,,,,,,77,77
+faiss_search,measured,0,QA-0006,ok,0.00043399998685345054,607.21,535.06,607.2,607.21,535.06,0.0,0.0,0.0,,0,0,,,,,,,,,,77,77
+faiss_search,measured,1,QA-0029,ok,0.0006662000087089837,607.21,535.06,607.21,607.21,535.06,0.0,0.0,0.0,,0,0,,,,,,,,,,77,77

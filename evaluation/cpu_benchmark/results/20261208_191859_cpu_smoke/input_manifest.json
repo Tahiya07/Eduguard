@@ -1,0 +1,188 @@
+{
+  "policy": "item IDs, lengths and SHA-256 hashes only; no input or output text is stored",
+  "tasks": {
+    "academic_qa": {
+      "task": "academic_qa",
+      "datasets": [
+        {
+          "key": "qa_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\qa\\test.jsonl",
+          "sha256": "ef4cd4dcac99b470e933af38c05be1e0d30ceab94ed230828ae281317b764f31",
+          "sensitivity": "originally authored QA items; text kept out of reports"
+        }
+      ],
+      "pool_size": 147,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "QA-0002",
+          "qa_type": "reasoning",
+          "question_chars": 118,
+          "question_sha256": "727bc04c54f591f1766ad48e19a20199a475e2a12baf8a9193a82fc7561eec4e"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "QA-0006",
+          "qa_type": "analytical",
+          "question_chars": 123,
+          "question_sha256": "40f56aa1961276e01e9b8b25d34fe2a410b5216c18da0c53ce81c8c2b4f23b92"
+        }
+      ],
+      "retrieval_corpus": {
+        "source": "qa_test question + reference_answer",
+        "sections": 147,
+        "chars": 51495,
+        "sha256": "75995a6fa9c7d6ff9d28662658e0f03fb9c147f7a79ce380725722eb4ea458d5"
+      }
+    },
+    "summarization": {
+      "task": "summarization",
+      "datasets": [
+        {
+          "key": "summarization_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\summarization\\test.jsonl",
+          "sha256": "88c0badf63e36ccb6571927ba2ec59c41c0e982427a5b010b77b32c627d3b8ae",
+          "sensitivity": "curriculum-derived lecture material (restricted): IDs and hashes only"
+        }
+      ],
+      "pool_size": 30,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "UAP-SUM-0009",
+          "format": "lecture",
+          "source_text_chars": 2173,
+          "source_text_sha256": "e627216b69daea4cdc39c34e6fea9c8726a24b5629abef30b044ca552e69da7e"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "UAP-SUM-0010",
+          "format": "lecture",
+          "source_text_chars": 2110,
+          "source_text_sha256": "28d9d8f95caa2794223413bcb585fd34c2a80f00b5a7b36e2d29aaa7dd829851"
+        }
+      ],
+      "filter": "source_text <= 4000 chars (API request limit) and >= 30 words"
+    },
+    "bloom_transformation": {
+      "task": "bloom_transformation",
+      "datasets": [
+        {
+          "key": "rewrite_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\bloom_rewrite\\test.jsonl",
+          "sha256": "e912dba92954c7b7629e4825cbbbf5ab06471ee53fcec97abdd67fd925e3ffaf",
+          "sensitivity": "exam-question-derived rewrite items (restricted): IDs and hashes only"
+        }
+      ],
+      "pool_size": 351,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "eduguard_v3_1_010-Remember",
+          "source_level": "Create",
+          "target_level": "Remember",
+          "question_chars": 123,
+          "question_sha256": "e11dd47f9c9b61ddf0e3cfa76399c0a646961dd04a1e1606c0adf04702687674",
+          "target_level_chars": 8,
+          "target_level_sha256": "8096a7bd9a09e11f9c20dffac3e817624b201febe7ea5b21ea8d2703fcf07df5"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "eduguard_v3_1_010-Understand",
+          "source_level": "Create",
+          "target_level": "Understand",
+          "question_chars": 123,
+          "question_sha256": "e11dd47f9c9b61ddf0e3cfa76399c0a646961dd04a1e1606c0adf04702687674",
+          "target_level_chars": 10,
+          "target_level_sha256": "bc1004406cf915f545a2e261b1f84f3576686e07906211231a2115b28cc2ae0c"
+        }
+      ]
+    },
+    "integrated_service": {
+      "task": "integrated_service",
+      "datasets": [
+        {
+          "key": "figshare_test",
+          "path": "data\\figshare_bloom_v1_test.csv",
+          "sha256": "7ee161c5f006a8e939df97d7528a1ec64e877701ac74c56e1afd63d0a262eb97",
+          "sensitivity": "public dataset (Figshare Bloom taxonomy questions)"
+        },
+        {
+          "key": "qa_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\qa\\test.jsonl",
+          "sha256": "ef4cd4dcac99b470e933af38c05be1e0d30ceab94ed230828ae281317b764f31",
+          "sensitivity": "originally authored QA items; text kept out of reports"
+        },
+        {
+          "key": "summarization_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\summarization\\test.jsonl",
+          "sha256": "88c0badf63e36ccb6571927ba2ec59c41c0e982427a5b010b77b32c627d3b8ae",
+          "sensitivity": "curriculum-derived lecture material (restricted): IDs and hashes only"
+        },
+        {
+          "key": "rewrite_test",
+          "path": "data\\multitask_bloom_rewrite_separate_eduguard_v3_9\\bloom_rewrite\\test.jsonl",
+          "sha256": "e912dba92954c7b7629e4825cbbbf5ab06471ee53fcec97abdd67fd925e3ffaf",
+          "sensitivity": "exam-question-derived rewrite items (restricted): IDs and hashes only"
+        }
+      ],
+      "pool_size": 30,
+      "repeated_inputs": false,
+      "selection": "deterministic file order; first warm-up items, then measured items",
+      "warmup_items": [
+        {
+          "item_id": "integrated_000",
+          "components": [
+            "figshare_test_row_0000",
+            "QA-0002",
+            "UAP-SUM-0009",
+            "eduguard_v3_1_010-Remember"
+          ],
+          "classify_question_chars": 112,
+          "classify_question_sha256": "ff7caa9ee864af4c51163376d4d7d302ad999369f4d91b76af8c2d1b8adfab00",
+          "qa_question_chars": 118,
+          "qa_question_sha256": "727bc04c54f591f1766ad48e19a20199a475e2a12baf8a9193a82fc7561eec4e",
+          "source_text_chars": 2173,
+          "source_text_sha256": "e627216b69daea4cdc39c34e6fea9c8726a24b5629abef30b044ca552e69da7e",
+          "rewrite_question_chars": 123,
+          "rewrite_question_sha256": "e11dd47f9c9b61ddf0e3cfa76399c0a646961dd04a1e1606c0adf04702687674",
+          "target_level_chars": 8,
+          "target_level_sha256": "8096a7bd9a09e11f9c20dffac3e817624b201febe7ea5b21ea8d2703fcf07df5"
+        }
+      ],
+      "measured_items": [
+        {
+          "item_id": "integrated_001",
+          "components": [
+            "figshare_test_row_0001",
+            "QA-0006",
+            "UAP-SUM-0010",
+            "eduguard_v3_1_010-Understand"
+          ],
+          "classify_question_chars": 114,
+          "classify_question_sha256": "e3306451e17d0f8bdbacd678b6e41df0c32628d5dab42f123f5fe4776314683d",
+          "qa_question_chars": 123,
+          "qa_question_sha256": "40f56aa1961276e01e9b8b25d34fe2a410b5216c18da0c53ce81c8c2b4f23b92",
+          "source_text_chars": 2110,
+          "source_text_sha256": "28d9d8f95caa2794223413bcb585fd34c2a80f00b5a7b36e2d29aaa7dd829851",
+          "rewrite_question_chars": 123,
+          "rewrite_question_sha256": "e11dd47f9c9b61ddf0e3cfa76399c0a646961dd04a1e1606c0adf04702687674",
+          "target_level_chars": 10,
+          "target_level_sha256": "bc1004406cf915f545a2e261b1f84f3576686e07906211231a2115b28cc2ae0c"
+        }
+      ],
+      "retrieval_corpus": {
+        "source": "qa_test question + reference_answer",
+        "sections": 147,
+        "chars": 51495,
+        "sha256": "75995a6fa9c7d6ff9d28662658e0f03fb9c147f7a79ce380725722eb4ea458d5"
+      }
+    }
+  }
+}

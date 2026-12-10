@@ -61,12 +61,12 @@ def main() -> None:
         data_dir = repo_root / data_dir
 
     train_rows, _ = load_split_rows(data_dir, "train", validate=True)
-    by_task = {}
+    rows_by_task = {}
     for row in train_rows:
-        by_task.setdefault(row["task"], row)
+        rows_by_task.setdefault(row["task"], []).append(row)
 
     required_tasks = {"bloom_rewrite", "qa", "summarization"}
-    missing = required_tasks - set(by_task)
+    missing = required_tasks - set(rows_by_task)
     if missing:
         raise SystemExit(f"Missing required training tasks: {sorted(missing)}")
 
@@ -85,6 +85,10 @@ def main() -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
     max_length = int(cfg["max_seq_length"])
+    by_task = {
+        task: max(rows_by_task[task], key=lambda row: len(row.get("sft_text", "")))
+        for task in required_tasks
+    }
     batch = []
     for task in sorted(required_tasks):
         row = by_task[task]
@@ -100,11 +104,47 @@ def main() -> None:
             raise RuntimeError(f"{task}: no supervised assistant tokens")
         batch.append((task, tokenized, supervised))
 
-    model = AutoModelForCausalLM.from_pretrained(
-        cfg["model_id"],
-        trust_remote_code=True,
-        torch_dtype=dtype,
-    )
+    load_in_4bit = bool(cfg.get("load_in_4bit", False))
+    model_kwargs = {"trust_remote_code": True, "torch_dtype": dtype}
+    if cfg.get("attn_implementation"):
+        model_kwargs["attn_implementation"] = str(cfg["attn_implementation"])
+    checkpointing_kwargs = dict(cfg.get("gradient_checkpointing_kwargs", {}))
+    if load_in_4bit:
+        if device != "cuda":
+            raise SystemExit("4-bit QLoRA is configured but CUDA is unavailable.")
+        try:
+            import bitsandbytes  # noqa: F401
+            from peft import prepare_model_for_kbit_training
+            from transformers import BitsAndBytesConfig
+        except ImportError as exc:
+            raise SystemExit(
+                "This config requires 4-bit QLoRA. Install bitsandbytes in the active "
+                "GPU environment with: python -m pip install bitsandbytes"
+            ) from exc
+        if cfg.get("bnb_4bit_compute_dtype", "float16") != "float16":
+            raise SystemExit("This QLoRA config currently supports only float16 compute.")
+        model_kwargs["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type=str(cfg.get("bnb_4bit_quant_type", "nf4")),
+            bnb_4bit_use_double_quant=bool(cfg.get("bnb_4bit_use_double_quant", True)),
+            bnb_4bit_compute_dtype=torch.float16,
+        )
+        model_kwargs["device_map"] = {"": torch.cuda.current_device()}
+    model = AutoModelForCausalLM.from_pretrained(cfg["model_id"], **model_kwargs)
+    use_gradient_checkpointing = bool(cfg.get("gradient_checkpointing", True))
+    if args.backward and device == "cuda" and use_gradient_checkpointing:
+        # Disable KV caching during backward to reduce long-context memory.
+        model.config.use_cache = False
+    if args.backward and device == "cuda" and use_gradient_checkpointing and not load_in_4bit:
+        model.gradient_checkpointing_enable(
+            gradient_checkpointing_kwargs=checkpointing_kwargs
+        )
+    if load_in_4bit:
+        model = prepare_model_for_kbit_training(
+            model,
+            use_gradient_checkpointing=bool(args.backward and use_gradient_checkpointing),
+            gradient_checkpointing_kwargs=checkpointing_kwargs,
+        )
     lora = LoraConfig(
         r=int(cfg["lora_r"]),
         lora_alpha=int(cfg["lora_alpha"]),
@@ -114,8 +154,25 @@ def main() -> None:
         target_modules=list(cfg["lora_target_modules"]),
     )
     model = get_peft_model(model, lora)
-    model.to(device)
-    model.eval()
+    if not load_in_4bit:
+        model.to(device)
+    model.train(args.backward)
+    safety_reserve = None
+    required_headroom_gb = float(cfg.get("preflight_min_free_vram_gb", 2.0))
+    if args.backward and device == "cuda":
+        # Hold the required reserve during backward; allocator peak counters can
+        # overstate device usage with CUDA async memory pools.
+        torch.cuda.empty_cache()
+        reserve_bytes = int(required_headroom_gb * 1024**3)
+        try:
+            safety_reserve = torch.empty(
+                reserve_bytes, dtype=torch.uint8, device="cuda"
+            )
+        except torch.cuda.OutOfMemoryError as exc:
+            raise SystemExit(
+                f"Cannot reserve {required_headroom_gb:.2f} GB on the GPU before "
+                "the backward check. Training was not started."
+            ) from exc
 
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
@@ -130,17 +187,32 @@ def main() -> None:
         "trainable_parameters": trainable,
         "total_parameters": total,
         "backward_checked": bool(args.backward),
+        "quantization": {
+            "load_in_4bit": load_in_4bit,
+            "quant_type": cfg.get("bnb_4bit_quant_type") if load_in_4bit else None,
+            "compute_dtype": cfg.get("bnb_4bit_compute_dtype") if load_in_4bit else None,
+        },
     }
 
     for task, tokenized, supervised in batch:
+        if args.backward:
+            model.zero_grad(set_to_none=True)
         inputs = {
             k: torch.tensor([v], dtype=torch.long, device=device)
             for k, v in tokenized.items()
             if k in {"input_ids", "attention_mask", "labels"}
         }
-        with torch.set_grad_enabled(args.backward):
-            out = model(**inputs)
-            loss = out.loss
+        try:
+            with torch.set_grad_enabled(args.backward):
+                out = model(**inputs)
+                loss = out.loss
+                if args.backward:
+                    loss.backward()
+        except torch.cuda.OutOfMemoryError as exc:
+            raise SystemExit(
+                f"GPU backward preflight for task {task} could not fit while holding "
+                f"the {required_headroom_gb:.2f} GB safety reserve. Training was not started."
+            ) from exc
 
         if not torch.isfinite(loss).item():
             raise RuntimeError(f"{task}: non-finite loss: {loss.item()}")
@@ -152,8 +224,6 @@ def main() -> None:
         }
 
         if args.backward:
-            model.zero_grad(set_to_none=True)
-            loss.backward()
             finite_grads = 0
             for p in model.parameters():
                 if p.requires_grad and p.grad is not None:
@@ -165,6 +235,18 @@ def main() -> None:
             task_result["gradient_tensors"] = finite_grads
 
         results["tasks_checked"][task] = task_result
+        # Do not retain the previous task's autograd graph while constructing
+        # the next task's long-context forward pass.
+        del out, loss, inputs
+
+    if args.backward and device == "cuda":
+        results["gpu_memory"] = {
+            "explicit_safety_reserve_gb": required_headroom_gb,
+            "reserve_held_during_backward": safety_reserve is not None,
+            "device": str(safety_reserve.device),
+            "status": "PASS",
+        }
+        del safety_reserve
 
     print(json.dumps(results, indent=2))
     print("TRAINING SANITY CHECK: PASS")

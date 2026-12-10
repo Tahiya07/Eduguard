@@ -1,99 +1,155 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0" || goto :fail
+
+rem Rebuilds launcher, frontend and backend code inside an existing dist\EduGuard package.
+rem It preserves .env, local access codes, sessions, uploaded documents and model files.
+rem Usage: update_dist.bat [--no-pause]
+
+set "NO_PAUSE=%~1"
+set "PY=.venv-build\Scripts\python.exe"
+if not exist "%PY%" set "PY=.venv\Scripts\python.exe"
+set "STAGE=build\update_dist"
 
 echo ========================================
-echo     Updating EduGuard dist assets
+echo     Updating EduGuard frontend/backend
 echo ========================================
-echo.
-echo This refreshes frontend assets, runtime models, and .env.
-echo It does NOT rebuild EduGuard.exe or EduGuardBackend.exe.
-echo Use build_exe.bat for a full rebuild.
-echo.
 
+if not exist "%PY%" (
+    echo ERROR: no Python environment found ^(.venv-build or .venv^).
+    goto :fail
+)
+"%PY%" -c "import PyInstaller" 2>nul
+if errorlevel 1 (
+    echo ERROR: PyInstaller is missing from %PY%.
+    echo Install it with: %PY% -m pip install pyinstaller
+    goto :fail
+)
+if not exist "frontend\node_modules\next\dist\bin\next" (
+    echo ERROR: Frontend dependencies are missing. Run: cd frontend ^&^& npm ci
+    goto :fail
+)
 if not exist "dist\EduGuard\EduGuard.exe" (
     echo ERROR: dist\EduGuard\EduGuard.exe not found. Run build_exe.bat first.
-    exit /b 1
+    goto :fail
 )
+if not exist "dist\EduGuard\.env" (
+    echo ERROR: dist\EduGuard\.env not found. Run build_exe.bat first.
+    goto :fail
+)
+if not exist "dist\EduGuard\_internal" (
+    echo ERROR: dist\EduGuard\_internal not found. Run build_exe.bat first.
+    goto :fail
+)
+
+rem Updating a running app can leave the frontend and backend on different versions.
+tasklist /FI "IMAGENAME eq EduGuard.exe" /NH | find /I "EduGuard.exe" >nul
+if not errorlevel 1 (
+    echo ERROR: Close EduGuard before updating, then run this script again.
+    goto :fail
+)
+tasklist /FI "IMAGENAME eq EduGuardBackend.exe" /NH | find /I "EduGuardBackend.exe" >nul
+if not errorlevel 1 (
+    echo ERROR: Close EduGuardBackend before updating, then run this script again.
+    goto :fail
+)
+
+echo [1/5] Building the standalone frontend...
+set "NEXT_PUBLIC_API_URL=http://127.0.0.1:8000"
+set "NEXT_TELEMETRY_DISABLED=1"
+pushd frontend
+call npm run build
+if errorlevel 1 (
+    popd
+    echo ERROR: npm run build failed.
+    goto :fail
+)
+popd
 if not exist "frontend\.next\standalone\server.js" (
-    echo ERROR: frontend\.next\standalone\server.js not found.
-    echo Build the frontend with: cd frontend ^&^& npm run build
-    exit /b 1
-)
-if not exist "node.exe" (
-    echo ERROR: Root node.exe not found. Rebuild the launcher package.
-    exit /b 1
+    echo ERROR: Next.js standalone server was not produced.
+    goto :fail
 )
 
-echo [1/4] Updating standalone frontend...
-if exist "dist\EduGuard\frontend\.next\standalone" rmdir /s /q "dist\EduGuard\frontend\.next\standalone"
-robocopy "frontend\.next\standalone" "dist\EduGuard\frontend\.next\standalone" /E /NFL /NDL /NJH /NJS /NC /NS /NP
+echo [2/5] Building the backend into staging...
+if not exist "%STAGE%\dist" mkdir "%STAGE%\dist"
+if not exist "%STAGE%\work" mkdir "%STAGE%\work"
+"%PY%" -m PyInstaller --noconfirm "EduGuardBackend.spec" --distpath "%STAGE%\dist" --workpath "%STAGE%\work"
+if errorlevel 1 (
+    echo ERROR: PyInstaller backend build failed. Existing package is unchanged.
+    goto :fail
+)
+if not exist "%STAGE%\dist\EduGuardBackend\EduGuardBackend.exe" (
+    echo ERROR: Staged EduGuardBackend.exe was not produced.
+    goto :fail
+)
+if not exist "%STAGE%\dist\EduGuardBackend\_internal" (
+    echo ERROR: Staged backend libraries are missing.
+    goto :fail
+)
+
+echo [3/5] Building the launcher into staging...
+if not exist "%STAGE%\launcher-dist" mkdir "%STAGE%\launcher-dist"
+if not exist "%STAGE%\launcher-work" mkdir "%STAGE%\launcher-work"
+"%PY%" -m PyInstaller --noconfirm "EduGuard.spec" --distpath "%STAGE%\launcher-dist" --workpath "%STAGE%\launcher-work"
+if errorlevel 1 (
+    echo ERROR: PyInstaller launcher build failed. Existing package is unchanged.
+    goto :fail
+)
+if not exist "%STAGE%\launcher-dist\EduGuard\EduGuard.exe" (
+    echo ERROR: Staged EduGuard.exe was not produced.
+    goto :fail
+)
+if not exist "%STAGE%\launcher-dist\EduGuard\_internal" (
+    echo ERROR: Staged launcher libraries are missing.
+    goto :fail
+)
+
+echo [4/5] Updating package launcher, frontend and backend...
+copy /Y "%STAGE%\launcher-dist\EduGuard\EduGuard.exe" "dist\EduGuard\EduGuard.exe" >nul
+if errorlevel 1 goto :fail
+robocopy "%STAGE%\launcher-dist\EduGuard\_internal" "dist\EduGuard\_internal" /MIR /NFL /NDL /NJH /NJS /NC /NS /NP
+if errorlevel 8 goto :fail
+robocopy "frontend\.next\standalone" "dist\EduGuard\frontend\.next\standalone" /MIR /NFL /NDL /NJH /NJS /NC /NS /NP
 if errorlevel 8 (
-    echo ERROR: Failed to update standalone frontend.
-    exit /b 1
+    echo ERROR: Could not update the standalone frontend.
+    goto :fail
 )
-if not exist "dist\EduGuard\frontend\.next\standalone\server.js" (
-    echo ERROR: Packaged server.js missing after copy.
-    exit /b 1
+robocopy "%STAGE%\dist\EduGuardBackend" "dist\EduGuard\backend" /MIR /NFL /NDL /NJH /NJS /NC /NS /NP
+if errorlevel 8 (
+    echo ERROR: Could not update the backend. Close EduGuard and retry.
+    goto :fail
 )
+rem The app serves public assets from the standalone tree; this old copy is redundant.
+if exist "dist\EduGuard\frontend\public" rmdir /s /q "dist\EduGuard\frontend\public"
+rem Remove the legacy backend executable after the replacement folder is in place.
+if exist "dist\EduGuard\EduGuardBackend.exe" del /f /q "dist\EduGuard\EduGuardBackend.exe"
 
-echo.
-echo [2/4] Updating public assets...
-if exist "frontend\public" (
-    if exist "dist\EduGuard\frontend\public" rmdir /s /q "dist\EduGuard\frontend\public"
-    robocopy "frontend\public" "dist\EduGuard\frontend\public" /E /NFL /NDL /NJH /NJS /NC /NS /NP
-    if errorlevel 8 (
-        echo ERROR: Failed to update public assets.
-        exit /b 1
+echo [5/5] Checking package files and preserved local settings...
+for %%F in (
+    "EduGuard.exe"
+    "node.exe"
+    "backend\EduGuardBackend.exe"
+    "backend\_internal"
+    "frontend\.next\standalone\server.js"
+    "frontend\.next\standalone\.next\static"
+    "frontend\.next\standalone\public"
+    ".env"
+) do (
+    if not exist "dist\EduGuard\%%~F" (
+        echo ERROR: missing from package: dist\EduGuard\%%~F
+        goto :fail
     )
 )
 
 echo.
-echo [3/4] Updating selected runtime models...
-call "%~dp0scripts\copy_runtime_models.bat" "dist\EduGuard\models"
-if errorlevel 1 (
-    echo ERROR: Runtime model update failed.
-    exit /b 1
-)
-
-echo.
-echo [4/4] Refreshing portable .env...
-(
-    echo BLOOM_MODEL_SIZE=0.5b
-    echo BLOOM_MODEL_DIR=models/qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged
-    echo BLOOM_USE_QUANTIZED=false
-    echo GENERATOR_MODEL_PATH=models/qwen15b_multitask_v3_q4_k_m.gguf
-    echo RETRIEVAL_ENCODER=bge-small
-    echo OFFLINE_MODE=true
-    echo GENERATOR_THREADS=8
-    echo GENERATOR_CONTEXT_TOKENS=512
-    echo GENERATOR_ANSWER_TOKENS=64
-    echo GENERATOR_SUMMARY_TOKENS=80
-    echo GENERATOR_MODERATION_TOKENS=64
-    echo GENERATOR_REWRITE_TOKENS=64
-    echo HF_HUB_OFFLINE=1
-    echo TRANSFORMERS_OFFLINE=1
-    echo HF_DATASETS_OFFLINE=1
-) > "dist\EduGuard\.env"
-
-if not exist "dist\EduGuard\models\qwen15b_multitask_v3_q4_k_m.gguf" (
-    echo ERROR: Packaged multitask GGUF missing.
-    exit /b 1
-)
-if not exist "dist\EduGuard\models\qwen_bloom_federated0.5B_fedprox_iid_r20_best_r20_merged\model.safetensors" (
-    echo ERROR: Packaged Bloom classifier weights missing.
-    exit /b 1
-)
-if not exist "dist\EduGuard\models\bge-small\model.safetensors" (
-    echo ERROR: Packaged BGE encoder weights missing.
-    exit /b 1
-)
-
-echo.
-echo ========================================
-echo DIST UPDATE COMPLETED - FILE CHECKS PASSED
-echo ========================================
-echo EXEs unchanged. Use build_exe.bat if Python launcher/backend code changed.
-echo.
-pause
+echo UPDATE COMPLETED. Frontend and backend code are current.
+echo Local settings, access codes, user data, and models were preserved.
+echo Start: dist\EduGuard\EduGuard.exe
+if /i not "%NO_PAUSE%"=="--no-pause" pause
 exit /b 0
+
+:fail
+echo.
+echo UPDATE FAILED.
+if /i not "%NO_PAUSE%"=="--no-pause" pause
+exit /b 1
