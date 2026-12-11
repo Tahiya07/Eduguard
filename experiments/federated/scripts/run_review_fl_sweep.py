@@ -342,8 +342,8 @@ def main() -> int:
     parser.add_argument(
         "--job-retries",
         type=int,
-        default=2,
-        help="On failure, re-run the SAME job this many times (resume continues mid-round; default 2)",
+        default=3,
+        help="On failure, re-run the SAME job this many times (resume continues mid-round; default 3)",
     )
     parser.add_argument(
         "--fail-fast",

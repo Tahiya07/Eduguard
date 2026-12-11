@@ -67,10 +67,13 @@ def internal_module_cmd(python_exe: str, module: str, *args: str) -> list[str]:
 
 
 def _client_env() -> dict[str, str]:
-    """Child env that disables torch.compile/dynamo (avoids intermittent AdamW crashes)."""
+    """Child env that avoids intermittent Windows import/compile crashes."""
     env = os.environ.copy()
     env.setdefault("TORCHDYNAMO_DISABLE", "1")
     env.setdefault("TORCH_COMPILE_DISABLE", "1")
+    env.setdefault("TOKENIZERS_PARALLELISM", "false")
+    env.setdefault("HF_HUB_OFFLINE", "1")
+    env.setdefault("TRANSFORMERS_OFFLINE", "1")
     return env
 
 
@@ -78,15 +81,15 @@ def _run(
     cmd: list[str],
     *,
     timeout_seconds: float | None = None,
-    retries: int = 1,
+    retries: int = 4,
 ) -> None:
     """Run a client command with a timeout and terminate its entire process tree.
 
     Windows venv launchers can spawn a second Python process, so killing only the
     launcher may leave the actual training process orphaned.
 
-    ``retries`` re-runs once on non-zero exit to absorb intermittent torch._dynamo
-    import failures during optimizer creation.
+    ``retries`` re-runs on non-zero exit to absorb intermittent import crashes
+    (``re``/urllib3/scipy/torch) seen after long multi-round GPU runs.
     """
     attempts = max(1, int(retries) + 1)
     last_error: subprocess.CalledProcessError | None = None
@@ -115,12 +118,13 @@ def _run(
             return
         last_error = subprocess.CalledProcessError(return_code, cmd)
         if attempt < attempts:
+            backoff = min(30.0, 2.0 * attempt)
             print(
-                f"[sim] client exit={return_code}; retrying once "
-                f"(attempt {attempt + 1}/{attempts})",
+                f"[sim] client exit={return_code}; retrying "
+                f"(attempt {attempt + 1}/{attempts}) after {backoff:.0f}s",
                 flush=True,
             )
-            time.sleep(2.0)
+            time.sleep(backoff)
             continue
         raise last_error
 

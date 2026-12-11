@@ -17,23 +17,19 @@ import random
 import sys
 from pathlib import Path
 
-# Disable torch._dynamo before importing torch. Intermittent AdamW/optimizer
-# init can otherwise crash inside torch._compile -> dynamo regex setup
-# (TypeError: 'type' object is not subscriptable).
+# Keep torch.compile/dynamo fully off. Do NOT "import torch._dynamo" here:
+# that import path has caused intermittent stdlib ``re`` / urllib3 / scipy
+# corruption on Windows (TypeError: 'type' object is not subscriptable).
 os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
 os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+# Prefer local Hub cache after the first download (avoids flaky hub/urllib3 imports).
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 
 import numpy as np
 import torch
 import torch.nn as nn
-
-try:
-    import torch._dynamo
-
-    torch._dynamo.config.disable = True
-except Exception:
-    pass
-
 from peft import get_peft_model
 from transformers import (
     AutoModelForSequenceClassification,
