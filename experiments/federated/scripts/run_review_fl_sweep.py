@@ -4,7 +4,7 @@
 Implements the one-factor / multi-seed grid suggested by the EduGuard review:
   algorithms: fedavg | fedprox | scaffold
   clients:    5, 8, 10, 20
-  Dirichlet:  alpha in {0.1, 0.5, 1.0} under non_iid_label
+  Dirichlet:  alpha in {0.1, 0.3, 0.5, 1.0} under non_iid_label
   local n:    30, 50, 100, 200 (via --max-samples-per-client)
   rounds:     20 or 50
   seeds:      >=5 (default 42,43,44,45,46)
@@ -32,7 +32,7 @@ from training.paths import ARTIFACTS_FEDERATED, ROOT  # noqa: E402
 
 DEFAULT_SEEDS = (42, 43, 44, 45, 46)
 DEFAULT_CLIENTS = (5, 8, 10, 20)
-DEFAULT_ALPHAS = (0.1, 0.5, 1.0)
+DEFAULT_ALPHAS = (0.1, 0.3, 0.5, 1.0)
 DEFAULT_LOCAL_N = (30, 50, 100, 200)
 ALGORITHMS = ("fedavg", "fedprox", "scaffold")
 
@@ -234,7 +234,7 @@ def build_jobs(profile: str, seeds: tuple[int, ...], rounds: int) -> list[SweepJ
         return jobs
 
     if profile == "core":
-        # Review-minimum publishable grid: 3 algos × IID + non-IID α={0.1,0.5,1.0} × 5 seeds × 20 rounds.
+        # Review-minimum publishable grid: 3 algos × IID + non-IID α={0.1,0.3,0.5,1.0} × 5 seeds × 20 rounds.
         for seed in seeds:
             for algorithm in ALGORITHMS:
                 jobs.append(

@@ -43,7 +43,7 @@ python experiments/federated/scripts/run_review_fl_sweep.py --profile core --see
 
 ## 1) Review-minimum core grid (recommended first real run)
 
-3 algorithms × (IID + Dirichlet α∈{0.1,0.5,1.0}) × 5 seeds × 20 rounds, 8 clients:
+3 algorithms × (IID + Dirichlet α∈{0.1,0.3,0.5,1.0}) × 5 seeds × 20 rounds, 8 clients:
 
 ```powershell
 python experiments/federated/scripts/run_review_fl_sweep.py --profile core --seeds 42,43,44,45,46 --rounds 20
