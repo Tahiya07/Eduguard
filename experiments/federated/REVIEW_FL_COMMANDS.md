@@ -57,7 +57,7 @@ python experiments/federated/scripts/run_review_fl_sweep.py --profile one_factor
 
 ---
 
-## 3) Rounds 20 vs 100 (non-IID α=0.5)
+## 3) Rounds 20 vs 50 (non-IID α=0.5)
 
 ```powershell
 python experiments/federated/scripts/run_review_fl_sweep.py --profile rounds --seeds 42,43,44,45,46 --resume

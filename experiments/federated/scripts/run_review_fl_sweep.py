@@ -6,7 +6,7 @@ Implements the one-factor / multi-seed grid suggested by the EduGuard review:
   clients:    5, 8, 10, 20
   Dirichlet:  alpha in {0.1, 0.5, 1.0} under non_iid_label
   local n:    30, 50, 100, 200 (via --max-samples-per-client)
-  rounds:     20 or 100
+  rounds:     20 or 50
   seeds:      >=5 (default 42,43,44,45,46)
 
 All runs call ``python -m training.federated.simulation`` and are labelled simulated.
@@ -214,7 +214,7 @@ def build_jobs(profile: str, seeds: tuple[int, ...], rounds: int) -> list[SweepJ
     if profile == "rounds":
         for seed in seeds:
             for algorithm in ALGORITHMS:
-                for r in (20, 100):
+                for r in (20, 50):
                     jobs.append(
                         _base(
                             algorithm=algorithm,
@@ -306,7 +306,7 @@ def main() -> int:
         "--profile",
         choices=("smoke", "one_factor", "rounds", "core", "full"),
         default="core",
-        help="smoke=sanity; core=review-minimum; one_factor=review sweeps; rounds=20 vs 100; full=cartesian",
+        help="smoke=sanity; core=review-minimum; one_factor=review sweeps; rounds=20 vs 50; full=cartesian",
     )
     parser.add_argument("--seeds", default=",".join(str(s) for s in DEFAULT_SEEDS))
     parser.add_argument("--rounds", type=int, default=20, help="Used by core/one_factor/full (default 20)")
