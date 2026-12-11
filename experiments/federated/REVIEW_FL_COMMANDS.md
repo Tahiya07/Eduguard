@@ -31,6 +31,7 @@ Resume is **on by default**. Re-run the same sweep command after a crash or PC s
 
 - Finished jobs (results JSON with metrics) are **skipped**.
 - Unfinished jobs continue from `artifacts/federated/runs/<tag>/round_checkpoint.json` (simulation mid-round resume).
+- A failed job is **retried in place** (same tag, keeps checkpoint); after retries the sweep **stops** (`--fail-fast`) so the next experiment does not start from round 1.
 - The sweep manifest is rewritten after **every** job: `artifacts/federated/results/review_fl_sweep_manifest.json`.
 
 Force a clean restart of jobs (discard round checkpoints):

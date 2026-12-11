@@ -339,6 +339,25 @@ def main() -> int:
         action="store_true",
         help="Discard round checkpoints and restart each job from round 1",
     )
+    parser.add_argument(
+        "--job-retries",
+        type=int,
+        default=2,
+        help="On failure, re-run the SAME job this many times (resume continues mid-round; default 2)",
+    )
+    parser.add_argument(
+        "--fail-fast",
+        dest="fail_fast",
+        action="store_true",
+        default=True,
+        help="Stop the sweep after a job still fails after retries (default; unfinished jobs stay resumable)",
+    )
+    parser.add_argument(
+        "--no-fail-fast",
+        dest="fail_fast",
+        action="store_false",
+        help="After retries, skip to the next job instead of stopping the sweep",
+    )
     parser.add_argument("--only-algorithm", choices=ALGORITHMS + ("all",), default="all")
     parser.add_argument("--limit", type=int, default=0, help="Run at most N jobs (0 = all)")
     parser.add_argument(
@@ -366,10 +385,13 @@ def main() -> int:
         "rounds": args.rounds,
         "resume": bool(args.resume),
         "fresh": bool(args.fresh),
+        "job_retries": int(args.job_retries),
+        "fail_fast": bool(args.fail_fast),
         "simulation_note": "Simulated Figshare partitions only; not multi-institution FL.",
         "checkpoint_note": (
             "Unfinished jobs continue from artifacts/federated/runs/<tag>/round_checkpoint.json "
-            "unless --fresh is set. Finished results are skipped when resume is on."
+            "unless --fresh is set. Finished results are skipped when resume is on. "
+            "A failed job is retried in place (same tag) before fail-fast stops the sweep."
         ),
         "n_jobs": len(jobs),
         "jobs": [],
@@ -415,20 +437,55 @@ def main() -> int:
             manifest["jobs"].append(entry)
             _persist()
             continue
-        try:
-            subprocess.run(entry["cmd"], cwd=str(ROOT), check=True)
+
+        attempts = max(1, int(args.job_retries) + 1)
+        last_rc = 0
+        ok = False
+        for attempt in range(1, attempts + 1):
+            # Never pass --fresh on retries; mid-round checkpoint must be kept.
+            cmd = job.to_cmd(py, fresh=bool(args.fresh) and attempt == 1)
+            entry["cmd"] = cmd
+            if attempt > 1:
+                print(
+                    f"[review-fl] retrying SAME job {job.tag} "
+                    f"(attempt {attempt}/{attempts}; resumes from round_checkpoint)",
+                    flush=True,
+                )
+                print("[review-fl]", " ".join(cmd), flush=True)
+            try:
+                subprocess.run(cmd, cwd=str(ROOT), check=True)
+                ok = True
+                break
+            except subprocess.CalledProcessError as exc:
+                last_rc = int(exc.returncode)
+                print(
+                    f"[review-fl] job failed {job.tag} exit={last_rc} "
+                    f"(attempt {attempt}/{attempts})",
+                    flush=True,
+                )
+
+        if ok:
             entry["status"] = "ok"
+            entry["attempts"] = attempt
             executed += 1
-        except subprocess.CalledProcessError as exc:
-            entry["status"] = "failed"
-            entry["returncode"] = exc.returncode
-            failed += 1
             manifest["jobs"].append(entry)
             _persist()
-            # Continue remaining jobs so a single failure does not erase the sweep.
             continue
+
+        entry["status"] = "failed"
+        entry["returncode"] = last_rc
+        entry["attempts"] = attempts
+        failed += 1
         manifest["jobs"].append(entry)
         _persist()
+        if args.fail_fast:
+            print(
+                f"[review-fl] fail-fast: stopping sweep after {job.tag}. "
+                "Re-run the same command to resume this job from its round_checkpoint; "
+                "later jobs were not started.",
+                flush=True,
+            )
+            break
 
     print(f"[review-fl] manifest -> {out}")
     print(json.dumps(manifest["summary"], indent=2))

@@ -12,13 +12,28 @@ import argparse
 import faulthandler
 import json
 import math
+import os
 import random
 import sys
 from pathlib import Path
 
+# Disable torch._dynamo before importing torch. Intermittent AdamW/optimizer
+# init can otherwise crash inside torch._compile -> dynamo regex setup
+# (TypeError: 'type' object is not subscriptable).
+os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
+os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
+
 import numpy as np
 import torch
 import torch.nn as nn
+
+try:
+    import torch._dynamo
+
+    torch._dynamo.config.disable = True
+except Exception:
+    pass
+
 from peft import get_peft_model
 from transformers import (
     AutoModelForSequenceClassification,

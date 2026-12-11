@@ -66,34 +66,63 @@ def internal_module_cmd(python_exe: str, module: str, *args: str) -> list[str]:
     return [python_exe, "-m", module, *args]
 
 
-def _run(cmd: list[str], *, timeout_seconds: float | None = None) -> None:
+def _client_env() -> dict[str, str]:
+    """Child env that disables torch.compile/dynamo (avoids intermittent AdamW crashes)."""
+    env = os.environ.copy()
+    env.setdefault("TORCHDYNAMO_DISABLE", "1")
+    env.setdefault("TORCH_COMPILE_DISABLE", "1")
+    return env
+
+
+def _run(
+    cmd: list[str],
+    *,
+    timeout_seconds: float | None = None,
+    retries: int = 1,
+) -> None:
     """Run a client command with a timeout and terminate its entire process tree.
 
     Windows venv launchers can spawn a second Python process, so killing only the
     launcher may leave the actual training process orphaned.
+
+    ``retries`` re-runs once on non-zero exit to absorb intermittent torch._dynamo
+    import failures during optimizer creation.
     """
-    print("[sim]", " ".join(cmd), flush=True)
-    proc = subprocess.Popen(cmd, cwd=str(ROOT))
-    try:
-        return_code = proc.wait(timeout=timeout_seconds)
-    except subprocess.TimeoutExpired:
-        print(
-            f"[sim] subprocess timed out after {timeout_seconds}s; terminating pid={proc.pid}",
-            flush=True,
-        )
-        if os.name == "nt":
-            subprocess.run(
-                ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                capture_output=True,
-                text=True,
-                check=False,
+    attempts = max(1, int(retries) + 1)
+    last_error: subprocess.CalledProcessError | None = None
+    for attempt in range(1, attempts + 1):
+        print("[sim]", " ".join(cmd), flush=True)
+        proc = subprocess.Popen(cmd, cwd=str(ROOT), env=_client_env())
+        try:
+            return_code = proc.wait(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            print(
+                f"[sim] subprocess timed out after {timeout_seconds}s; terminating pid={proc.pid}",
+                flush=True,
             )
-        else:
-            proc.kill()
-            proc.wait()
-        raise
-    if return_code:
-        raise subprocess.CalledProcessError(return_code, cmd)
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+            else:
+                proc.kill()
+                proc.wait()
+            raise
+        if return_code == 0:
+            return
+        last_error = subprocess.CalledProcessError(return_code, cmd)
+        if attempt < attempts:
+            print(
+                f"[sim] client exit={return_code}; retrying once "
+                f"(attempt {attempt + 1}/{attempts})",
+                flush=True,
+            )
+            time.sleep(2.0)
+            continue
+        raise last_error
 
 
 def _write_round_failure(
