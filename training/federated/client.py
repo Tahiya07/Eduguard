@@ -120,36 +120,63 @@ class _WeightedTrainer(Trainer):
 
 
 class _ScaffoldTrainer(_WeightedTrainer):
-    """FedAvg-style local trainer with SCAFFOLD control-variate gradient correction."""
+    """Local trainer with SCAFFOLD control-variate gradient correction."""
 
     def __init__(self, c_global=None, c_local=None, **kwargs):
         super().__init__(**kwargs)
-        self._c_global = {k: v.detach().cpu().clone() for k, v in (c_global or {}).items()}
-        self._c_local = {k: v.detach().cpu().clone() for k, v in (c_local or {}).items()}
+        self._c_global = {
+            k: v.detach().cpu().clone()
+            for k, v in (c_global or {}).items()
+        }
+        self._c_local = {
+            k: v.detach().cpu().clone()
+            for k, v in (c_local or {}).items()
+        }
+        self._scaffold_correction_applied = 0
+        self._scaffold_correction_steps = 0
 
     def training_step(self, model, inputs, num_items_in_batch=None):
         model.train()
         inputs = self._prepare_inputs(inputs)
+
         with self.compute_loss_context_manager():
             loss = self.compute_loss(model, inputs)
+
         if self.args.n_gpu > 1:
             loss = loss.mean()
+
         self.accelerator.backward(loss)
-        if self._c_global and self._c_local:
-            # Align control tensors to named_parameters keys used by Grad.
-            named = {
-                name: param
-                for name, param in model.named_parameters()
-                if param.requires_grad
-            }
-            c_g = {}
-            c_i = {}
-            for name in named:
-                if name in self._c_global and name in self._c_local:
-                    c_g[name] = self._c_global[name]
-                    c_i[name] = self._c_local[name]
-            if c_g:
-                apply_scaffold_grad_correction(model, c_g, c_i)
+
+        if self.accelerator.sync_gradients:
+            matched = 0
+
+            for name, param in model.named_parameters():
+                if not param.requires_grad or param.grad is None:
+                    continue
+
+                cg = self._c_global.get(name)
+                ci = self._c_local.get(name)
+
+                if cg is None or ci is None:
+                    continue
+
+                if cg.shape != param.shape or ci.shape != param.shape:
+                    raise ValueError(
+                        f"SCAFFOLD control shape mismatch for {name}: "
+                        f"parameter={tuple(param.shape)}, "
+                        f"c_global={tuple(cg.shape)}, "
+                        f"c_local={tuple(ci.shape)}"
+                    )
+
+                param.grad.add_(
+                    cg.to(device=param.device, dtype=param.grad.dtype)
+                    - ci.to(device=param.device, dtype=param.grad.dtype)
+                )
+                matched += 1
+
+            self._scaffold_correction_steps += 1
+            self._scaffold_correction_applied = matched
+
         return loss.detach()
 
 
@@ -304,6 +331,13 @@ def train_local_adapter(
         flush=True,
     )
     trainer.train()
+    if use_scaffold:
+        print(
+            "[client] SCAFFOLD correction diagnostics: "
+            f"optimizer_boundaries={trainer._scaffold_correction_steps}, "
+            f"matched_parameters_last_step={trainer._scaffold_correction_applied}",
+            flush=True,
+        )
     print("[client] stage=trainer_train complete", flush=True)
     exec_stats = read_trainer_execution_stats(trainer)
 
