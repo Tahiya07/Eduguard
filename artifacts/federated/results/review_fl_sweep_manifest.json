@@ -1,5 +1,6 @@
 {
-  "created_utc": "2026-12-11T07:47:14.540697+00:00",
+  "created_utc": "2026-12-11T08:23:01.825828+00:00",
+  "updated_utc": "2026-12-11T08:23:01.829553+00:00",
   "profile": "smoke",
   "seeds": [
     42,
@@ -9,7 +10,10 @@
     46
   ],
   "rounds": 20,
+  "resume": false,
+  "fresh": false,
   "simulation_note": "Simulated Figshare partitions only; not multi-institution FL.",
+  "checkpoint_note": "Unfinished jobs continue from artifacts/federated/runs/<tag>/round_checkpoint.json unless --fresh is set. Finished results are skipped when resume is on.",
   "n_jobs": 2,
   "jobs": [
     {
@@ -27,7 +31,7 @@
         "factor": "smoke"
       },
       "cmd": [
-        "D:\\Eduguard\\.venv\\Scripts\\python.exe",
+        "C:\\Python314\\python.exe",
         "-m",
         "training.federated.simulation",
         "--clients",
@@ -51,15 +55,15 @@
         "--experiment-tag",
         "review_smoke_fedavg_iid_c2_r1_s42_n30",
         "--global-adapter",
-        "D:\\Eduguard\\artifacts\\federated\\models\\qwen_bloom_federated0.5B_review_smoke_fedavg_iid_c2_r1_s42_n30",
+        "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\artifacts\\federated\\models\\qwen_bloom_federated0.5B_review_smoke_fedavg_iid_c2_r1_s42_n30",
         "--results-json",
-        "D:\\Eduguard\\artifacts\\federated\\results\\federated_lora_review_smoke_fedavg_iid_c2_r1_s42_n30.json",
+        "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\artifacts\\federated\\results\\federated_lora_review_smoke_fedavg_iid_c2_r1_s42_n30.json",
         "--save-best-checkpoint",
-        "--fresh",
         "--label-mode",
-        "ground_truth"
+        "ground_truth",
+        "--resume"
       ],
-      "status": "ok"
+      "status": "dry_run"
     },
     {
       "tag": "review_smoke_scaffold_iid_c2_r1_s42_n30",
@@ -76,7 +80,7 @@
         "factor": "smoke"
       },
       "cmd": [
-        "D:\\Eduguard\\.venv\\Scripts\\python.exe",
+        "C:\\Python314\\python.exe",
         "-m",
         "training.federated.simulation",
         "--clients",
@@ -100,21 +104,21 @@
         "--experiment-tag",
         "review_smoke_scaffold_iid_c2_r1_s42_n30",
         "--global-adapter",
-        "D:\\Eduguard\\artifacts\\federated\\models\\qwen_bloom_federated0.5B_review_smoke_scaffold_iid_c2_r1_s42_n30",
+        "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\artifacts\\federated\\models\\qwen_bloom_federated0.5B_review_smoke_scaffold_iid_c2_r1_s42_n30",
         "--results-json",
-        "D:\\Eduguard\\artifacts\\federated\\results\\federated_lora_review_smoke_scaffold_iid_c2_r1_s42_n30.json",
+        "C:\\Users\\tahiy\\PycharmProjects\\Eduguard\\artifacts\\federated\\results\\federated_lora_review_smoke_scaffold_iid_c2_r1_s42_n30.json",
         "--save-best-checkpoint",
-        "--fresh",
         "--label-mode",
-        "ground_truth"
+        "ground_truth",
+        "--resume"
       ],
-      "status": "ok"
+      "status": "dry_run"
     }
   ],
   "summary": {
-    "executed": 2,
+    "executed": 0,
     "skipped": 0,
     "failed": 0,
-    "dry_run": false
+    "dry_run": true
   }
 }

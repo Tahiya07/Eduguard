@@ -65,7 +65,7 @@ class SweepJob:
             parts.append(f"n{self.max_samples_per_client}")
         return "_".join(parts)
 
-    def to_cmd(self, python_exe: str) -> list[str]:
+    def to_cmd(self, python_exe: str, *, fresh: bool = False) -> list[str]:
         adapter = ARTIFACTS_FEDERATED / "models" / f"qwen_bloom_federated0.5B_{self.tag}"
         results = ARTIFACTS_FEDERATED / "results" / f"federated_lora_{self.tag}.json"
         cmd = [
@@ -97,10 +97,15 @@ class SweepJob:
             "--results-json",
             str(results),
             "--save-best-checkpoint",
-            "--fresh",
             "--label-mode",
             "ground_truth",
         ]
+        # Default: omit --fresh so simulation auto-resumes from round_checkpoint.json
+        # after a crash/shutdown. Pass --fresh only when the sweep is explicitly restarted.
+        if fresh:
+            cmd.append("--fresh")
+        else:
+            cmd.append("--resume")
         return cmd
 
 
@@ -300,6 +305,11 @@ def _already_done(job: SweepJob) -> bool:
     return bool(payload.get("final_test_metrics")) or payload.get("status") == "EXECUTED"
 
 
+def _write_manifest(path: Path, manifest: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -311,7 +321,24 @@ def main() -> int:
     parser.add_argument("--seeds", default=",".join(str(s) for s in DEFAULT_SEEDS))
     parser.add_argument("--rounds", type=int, default=20, help="Used by core/one_factor/full (default 20)")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--resume", action="store_true", help="Skip jobs whose results JSON already exists")
+    parser.add_argument(
+        "--resume",
+        dest="resume",
+        action="store_true",
+        default=True,
+        help="Skip finished jobs and continue unfinished ones from round_checkpoint (default)",
+    )
+    parser.add_argument(
+        "--no-resume",
+        dest="resume",
+        action="store_false",
+        help="Re-run jobs even when results JSON already exists (still resumes mid-round unless --fresh)",
+    )
+    parser.add_argument(
+        "--fresh",
+        action="store_true",
+        help="Discard round checkpoints and restart each job from round 1",
+    )
     parser.add_argument("--only-algorithm", choices=ALGORITHMS + ("all",), default="all")
     parser.add_argument("--limit", type=int, default=0, help="Run at most N jobs (0 = all)")
     parser.add_argument(
@@ -330,14 +357,28 @@ def main() -> int:
     if args.limit > 0:
         jobs = jobs[: args.limit]
 
+    out = Path(args.manifest_out)
     manifest = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
+        "updated_utc": datetime.now(timezone.utc).isoformat(),
         "profile": args.profile,
         "seeds": list(seeds),
         "rounds": args.rounds,
+        "resume": bool(args.resume),
+        "fresh": bool(args.fresh),
         "simulation_note": "Simulated Figshare partitions only; not multi-institution FL.",
+        "checkpoint_note": (
+            "Unfinished jobs continue from artifacts/federated/runs/<tag>/round_checkpoint.json "
+            "unless --fresh is set. Finished results are skipped when resume is on."
+        ),
         "n_jobs": len(jobs),
         "jobs": [],
+        "summary": {
+            "executed": 0,
+            "skipped": 0,
+            "failed": 0,
+            "dry_run": bool(args.dry_run),
+        },
     }
 
     py = sys.executable
@@ -345,19 +386,34 @@ def main() -> int:
     skipped = 0
     failed = 0
 
+    def _persist() -> None:
+        manifest["updated_utc"] = datetime.now(timezone.utc).isoformat()
+        manifest["summary"] = {
+            "executed": executed,
+            "skipped": skipped,
+            "failed": failed,
+            "dry_run": bool(args.dry_run),
+        }
+        _write_manifest(out, manifest)
+
+    # Persist empty/partial manifest immediately so a shutdown mid-sweep is recoverable.
+    _persist()
+
     for job in jobs:
-        entry = {"tag": job.tag, "spec": asdict(job), "cmd": job.to_cmd(py)}
-        if args.resume and _already_done(job):
+        entry = {"tag": job.tag, "spec": asdict(job), "cmd": job.to_cmd(py, fresh=bool(args.fresh))}
+        if args.resume and not args.fresh and _already_done(job):
             entry["status"] = "skipped_existing"
             skipped += 1
             manifest["jobs"].append(entry)
             print(f"[review-fl] skip existing {job.tag}")
+            _persist()
             continue
         print(f"[review-fl] {job.tag}")
         print("[review-fl]", " ".join(entry["cmd"]))
         if args.dry_run:
             entry["status"] = "dry_run"
             manifest["jobs"].append(entry)
+            _persist()
             continue
         try:
             subprocess.run(entry["cmd"], cwd=str(ROOT), check=True)
@@ -368,19 +424,12 @@ def main() -> int:
             entry["returncode"] = exc.returncode
             failed += 1
             manifest["jobs"].append(entry)
+            _persist()
             # Continue remaining jobs so a single failure does not erase the sweep.
             continue
         manifest["jobs"].append(entry)
+        _persist()
 
-    manifest["summary"] = {
-        "executed": executed,
-        "skipped": skipped,
-        "failed": failed,
-        "dry_run": bool(args.dry_run),
-    }
-    out = Path(args.manifest_out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(f"[review-fl] manifest -> {out}")
     print(json.dumps(manifest["summary"], indent=2))
     return 1 if failed else 0
