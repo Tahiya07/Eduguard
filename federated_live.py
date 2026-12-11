@@ -414,9 +414,10 @@ def promote_global_adapter(
     active_record: Path | None = None,
 ) -> dict[str, Any]:
     """Coordinator: merge LoRA into a deployable checkpoint and gate on held-out accuracy."""
-    from peft import PeftModel
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
     import torch
+
+    from training.federated.peft_compat import load_peft_model
 
     global_dir = Path(global_adapter)
     cycle = _read_cycle(global_dir)
@@ -432,7 +433,7 @@ def promote_global_adapter(
     model = AutoModelForSequenceClassification.from_pretrained(
         str(base), torch_dtype=torch.float32, local_files_only=True
     )
-    merged = PeftModel.from_pretrained(model, str(global_dir)).merge_and_unload()
+    merged = load_peft_model(model, global_dir, is_trainable=False).merge_and_unload()
     if out.exists():
         import shutil
 

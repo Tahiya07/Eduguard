@@ -10,13 +10,14 @@ from typing import Any, Dict, List, Tuple
 import pandas as pd
 import torch
 import torch.nn as nn
-from peft import PeftModel, get_peft_model
+from peft import get_peft_model
 from torch.utils.data import DataLoader, Dataset
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from training.federated.aggregation import extract_trainable_state, trainable_param_count
 from training.federated.communication import trainable_param_breakdown
 from training.federated.config import BLOOM_LABELS, FederatedLoraConfig, effective_prox_mu, make_peft_lora_config
+from training.federated.peft_compat import load_peft_model
 
 DP_MODE_FULL = "full"
 DP_MODE_SCORE_HEAD = "score-head-only"
@@ -144,7 +145,7 @@ def _load_dp_model_stack(
 
     if dp.dp_mode == DP_MODE_SCORE_HEAD:
         if global_dir and (global_dir / "adapter_config.json").is_file():
-            model = PeftModel.from_pretrained(base, str(global_dir), is_trainable=False)
+            model = load_peft_model(base, global_dir, is_trainable=False)
         else:
             model = get_peft_model(base, make_peft_lora_config(cfg))
             for name, param in model.named_parameters():
@@ -155,7 +156,7 @@ def _load_dp_model_stack(
         return tokenizer, model
 
     if global_dir and (global_dir / "adapter_config.json").is_file():
-        model = PeftModel.from_pretrained(base, str(global_dir), is_trainable=True)
+        model = load_peft_model(base, global_dir, is_trainable=True)
     else:
         model = get_peft_model(base, make_peft_lora_config(cfg))
     if getattr(model, "config", None) is not None:

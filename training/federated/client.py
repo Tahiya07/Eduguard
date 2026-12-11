@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
-from peft import PeftModel, get_peft_model
+from peft import get_peft_model
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
@@ -53,6 +53,7 @@ from training.federated.scaffold import (
     scaffold_delta_c,
     zeros_like_state,
 )
+from training.federated.peft_compat import load_peft_model
 from training.federated.transport import pack_update, save_bundle
 from training.federated.dp import load_dp_lock, resolve_dp_lock_path
 from training.federated.dp_training import dp_config_from_lock, train_local_adapter_dp
@@ -206,7 +207,7 @@ def _load_model_stack(config: FederatedLoraConfig, global_dir: Path | None):
     base.config.pad_token_id = tokenizer.pad_token_id
 
     if global_dir and (global_dir / "adapter_config.json").is_file():
-        model = PeftModel.from_pretrained(base, str(global_dir), is_trainable=True)
+        model = load_peft_model(base, global_dir, is_trainable=True)
         print(f"[client] warm-started from global adapter {global_dir}")
     else:
         model = get_peft_model(base, make_peft_lora_config(config))

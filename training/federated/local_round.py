@@ -197,8 +197,9 @@ def _accuracy(model_dir: Path, csv: Path, limit: int) -> float:
 
 def cmd_promote(args) -> int:
     import torch
-    from peft import PeftModel
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+    from training.federated.peft_compat import load_peft_model
 
     global_dir = Path(args.global_adapter)
     cycle = json.loads((global_dir / "cycle.json").read_text(encoding="utf-8"))
@@ -206,7 +207,7 @@ def cmd_promote(args) -> int:
     out = Path(args.out or (ROOT / "models" / f"qwen_bloom_federated0.5B_live_round{cycle['round']:02d}_merged"))
 
     model = AutoModelForSequenceClassification.from_pretrained(str(base), torch_dtype=torch.float32)
-    merged = PeftModel.from_pretrained(model, str(global_dir)).merge_and_unload()
+    merged = load_peft_model(model, global_dir, is_trainable=False).merge_and_unload()
     out.mkdir(parents=True, exist_ok=True)
     merged.save_pretrained(out)
     AutoTokenizer.from_pretrained(str(base)).save_pretrained(out)

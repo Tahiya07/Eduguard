@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 import torch
-from peft import PeftModel, get_peft_model
+from peft import get_peft_model
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from training.paths import ROOT
@@ -44,6 +44,7 @@ from training.federated.scaffold import (
     save_control_state,
     unpack_control_payload,
 )
+from training.federated.peft_compat import load_peft_model
 from training.federated.transport import load_bundle, unpack_update
 
 if str(ROOT) not in sys.path:
@@ -63,7 +64,7 @@ def _load_global_state(config: FederatedLoraConfig, global_dir: Path) -> Dict[st
     base.config.pad_token_id = tokenizer.pad_token_id
 
     if (global_dir / "adapter_config.json").is_file():
-        model = PeftModel.from_pretrained(base, str(global_dir), is_trainable=True)
+        model = load_peft_model(base, global_dir, is_trainable=True)
     else:
         model = get_peft_model(base, make_peft_lora_config(config))
     return extract_trainable_state(model)

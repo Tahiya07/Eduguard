@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from peft import PeftModel
+from training.federated.peft_compat import load_peft_model
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from bloom_model_profiles import (
@@ -191,7 +191,7 @@ def load_model(model_dir: str, base_model: str | None = None, *, quantized: bool
             torch_dtype=torch_dtype,
             trust_remote_code=True,
         )
-        model = PeftModel.from_pretrained(model, str(path))
+        model = load_peft_model(model, path, is_trainable=False)
     else:
         if not (path / "config.json").is_file():
             raise FileNotFoundError(
